@@ -9,6 +9,20 @@
   "logger": {
     "finishWarningMinutes": 30
   },
+  "notifications": {
+    "finalHourMinutesBeforeRollover": 60,
+    "trialWarningMinutes": 120,
+    "defaultMorningTime": "08:00",
+    "planningWindowHours": 24,
+    "dispatchGraceMinutes": 10,
+    "defaults": {
+      "penaltyWarning": true,
+      "finalHour": true,
+      "trialDeadline": true,
+      "dailyQuest": true,
+      "restOver": true
+    }
+  },
   "levels": {
     "base": 50,
     "coefficient": 6,

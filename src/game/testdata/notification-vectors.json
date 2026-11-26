@@ -1,0 +1,787 @@
+{
+  "comment": "ADR-8 parity vectors for plannedNotifications. Europe/Berlin: CET = UTC+1 in winter, CEST = UTC+2 in summer. Default prefs are all on with morning 08:00 unless a vector says otherwise. Expected lists are in fire order. The SQL twin (N2) runs the same file.",
+  "defaultPrefs": {
+    "penaltyWarning": true,
+    "finalHour": true,
+    "trialDeadline": true,
+    "dailyQuest": true,
+    "morningTime": "08:00"
+  },
+  "vectors": [
+    {
+      "note": "standard day, core quests open, at noon: warning 23:00 (4 h), final hour 02:00, tomorrow's daily quest",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 2
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-24T22:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": 4,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "everything done today: no warning and no final hour",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 0
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "lenient: the warning comes at 21:00 with 6 hours left",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "lenient",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 1
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "lenient",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-24T20:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": 6,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "a rest day never warns, even with core quests open",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "rest",
+            "coreTotal": 1,
+            "coreRemaining": 1
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "safe today and tomorrow: no warning, no final hour, no daily quest",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "safe",
+            "coreTotal": 4,
+            "coreRemaining": 3
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "safe",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": []
+    },
+    {
+      "note": "mode change effective tomorrow: tonight's final hour, then tomorrow's lenient warning at 21:00",
+      "now": "2026-11-24T22:30:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 1
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "lenient",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-25T20:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": 6,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "mode change effective tomorrow, seen at noon: today keeps its standard warning at 23:00, not tomorrow's 21:00",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 1
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "lenient",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-24T22:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": 4,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "spring-forward night (Berlin 2026-03-29): 3 hours of warning, final hour 60 min before the rollover",
+      "now": "2026-03-28T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-03-01",
+        "days": [
+          {
+            "gameDate": "2026-03-28",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 1
+          },
+          {
+            "gameDate": "2026-03-29",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-03-28T22:00:00Z",
+          "gameDate": "2026-03-28",
+          "route": "/quests",
+          "hoursLeft": 3,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-03-29T00:00:00Z",
+          "gameDate": "2026-03-28",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-03-29T06:00:00Z",
+          "gameDate": "2026-03-29",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "fall-back night (Berlin 2026-10-25): 5 hours of warning, final hour after the repeated 02:00",
+      "now": "2026-10-24T10:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-10-01",
+        "days": [
+          {
+            "gameDate": "2026-10-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 2
+          },
+          {
+            "gameDate": "2026-10-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-10-24T21:00:00Z",
+          "gameDate": "2026-10-24",
+          "route": "/quests",
+          "hoursLeft": 5,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-10-25T01:00:00Z",
+          "gameDate": "2026-10-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-10-25T07:00:00Z",
+          "gameDate": "2026-10-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "02:30, after midnight but before the rollover: tonight's alerts have passed, tomorrow's are planned",
+      "now": "2026-11-25T01:30:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 2
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-25T22:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": 4,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-26T01:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "exactly at the 03:00 rollover: the new game day's daily quest, warning and final hour",
+      "now": "2026-11-25T02:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          },
+          {
+            "gameDate": "2026-11-26",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-25T22:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": 4,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-26T01:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "trial deadline after the rollover: its reminder belongs to the next game day",
+      "now": "2026-11-24T20:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 0
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": {
+          "deadline": "2026-11-25T04:00:00Z",
+          "title": "Survival circuit"
+        }
+      },
+      "expected": [
+        {
+          "type": "trial_deadline",
+          "fireAt": "2026-11-25T02:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": 2,
+          "trialTitle": "Survival circuit"
+        },
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "a trial reminder whose time has already passed is not planned",
+      "now": "2026-11-24T20:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 0
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "safe",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": {
+          "deadline": "2026-11-24T21:00:00Z",
+          "title": "Survival circuit"
+        }
+      },
+      "expected": []
+    },
+    {
+      "note": "before the Phase 2 rules epoch: no penalty alerts, the daily quest still comes",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-25",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 2
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T07:00:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "warning and daily quest switched off: only the final hour remains",
+      "now": "2026-11-24T11:00:00Z",
+      "prefs": {
+        "penaltyWarning": false,
+        "finalHour": true,
+        "trialDeadline": true,
+        "dailyQuest": false,
+        "morningTime": "08:00"
+      },
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 2
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "morning time 07:30",
+      "now": "2026-11-24T11:00:00Z",
+      "prefs": {
+        "penaltyWarning": true,
+        "finalHour": true,
+        "trialDeadline": true,
+        "dailyQuest": true,
+        "morningTime": "07:30"
+      },
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 0
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-25T06:30:00Z",
+          "gameDate": "2026-11-25",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    },
+    {
+      "note": "no core quest counts tomorrow: no daily quest",
+      "now": "2026-11-24T11:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 0
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "rest",
+            "coreTotal": 0,
+            "coreRemaining": 0
+          }
+        ],
+        "trial": null
+      },
+      "expected": []
+    },
+    {
+      "note": "early morning: today's daily quest, warning and final hour are all ahead",
+      "now": "2026-11-24T04:00:00Z",
+      "input": {
+        "timeZone": "Europe/Berlin",
+        "rulesFrom": "2026-11-01",
+        "days": [
+          {
+            "gameDate": "2026-11-24",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          },
+          {
+            "gameDate": "2026-11-25",
+            "mode": "standard",
+            "dayKind": "normal",
+            "coreTotal": 4,
+            "coreRemaining": 4
+          }
+        ],
+        "trial": null
+      },
+      "expected": [
+        {
+          "type": "daily_quest",
+          "fireAt": "2026-11-24T07:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        },
+        {
+          "type": "penalty_warning",
+          "fireAt": "2026-11-24T22:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": 4,
+          "trialTitle": null
+        },
+        {
+          "type": "final_hour",
+          "fireAt": "2026-11-25T01:00:00Z",
+          "gameDate": "2026-11-24",
+          "route": "/quests",
+          "hoursLeft": null,
+          "trialTitle": null
+        }
+      ]
+    }
+  ]
+}

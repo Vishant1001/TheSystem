@@ -71,7 +71,8 @@ function offsetAt(instantMs: number, timeZone: string): number {
 }
 
 /**
- * The instant at which the wall clock in `timeZone` shows `hour`:00 on `day`.
+ * The instant at which the wall clock in `timeZone` shows `hour`:`minute`
+ * (default :00) on `day`.
  *
  * Daylight-saving edges are resolved the way Postgres' `timestamp at time
  * zone` resolves them, so SQL and the engine agree:
@@ -80,11 +81,14 @@ function offsetAt(instantMs: number, timeZone: string): number {
  * - a skipped hour (clocks go forward) is pushed forward by the gap, so
  *   02:30 on a spring-forward night means 03:30 summer time.
  */
-export function wallTimeToInstant(day: string, hour: number, timeZone: string): Date {
+export function wallTimeToInstant(day: string, hour: number, timeZone: string, minute = 0): Date {
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
     throw new RangeError(`wallTimeToInstant: hour must be 0-23, received ${hour}`);
   }
-  const wallMs = dayToUtcMs(day) + hour * 3_600_000;
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) {
+    throw new RangeError(`wallTimeToInstant: minute must be 0-59, received ${minute}`);
+  }
+  const wallMs = dayToUtcMs(day) + hour * 3_600_000 + minute * 60_000;
   const offsetBefore = offsetAt(wallMs - MS_PER_DAY, timeZone);
   const offsetAfter = offsetAt(wallMs + MS_PER_DAY, timeZone);
 

@@ -75,6 +75,27 @@ const gameConfigSchema = z.object({
     /** An unfinished workout warns this many minutes before the rollover. */
     finishWarningMinutes: positiveInt,
   }),
+  /** Phase 2.5 notifications (ADR-8). Reaches SQL in N2 (config v3). */
+  notifications: z.object({
+    /** "Final hour" fires this long before the rollover (b1: not a wall time). */
+    finalHourMinutesBeforeRollover: positiveInt,
+    /** The trial reminder fires this long before the trial deadline. */
+    trialWarningMinutes: positiveInt,
+    /** HH:MM local time of the daily quest arrival, unless the hunter picks one. */
+    defaultMorningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    /** How far ahead the planner looks. */
+    planningWindowHours: positiveInt,
+    /** Web Push: a notification missed by the dispatcher is still sent this late. */
+    dispatchGraceMinutes: positiveInt,
+    /** Every type is on until the hunter switches it off. */
+    defaults: z.object({
+      penaltyWarning: z.boolean(),
+      finalHour: z.boolean(),
+      trialDeadline: z.boolean(),
+      dailyQuest: z.boolean(),
+      restOver: z.boolean(),
+    }),
+  }),
   levels: z.object({
     base: nonNegativeInt,
     coefficient: z.number().positive(),
@@ -211,6 +232,18 @@ export const GAME_CONFIG: GameConfig = gameConfigSchema
       if (config.penalty.warningStartHour[mode] <= config.dayRollover.startHour) {
         ctx.addIssue({ code: 'custom', message: `warning hour for ${mode} must follow rollover` });
       }
+    }
+    // b10: the morning notification sits inside the game day, before any
+    // warning window: from the rollover up to the earliest warning hour.
+    const [morningHour = -1] = config.notifications.defaultMorningTime.split(':').map(Number);
+    const earliestWarning = Math.min(
+      ...PENALTY_MODES.map((m) => config.penalty.warningStartHour[m]),
+    );
+    if (morningHour < config.dayRollover.startHour || morningHour >= earliestWarning) {
+      ctx.addIssue({ code: 'custom', message: 'the default morning time is outside the game day' });
+    }
+    if (config.notifications.finalHourMinutesBeforeRollover >= 24 * 60) {
+      ctx.addIssue({ code: 'custom', message: 'the final hour must fall inside the game day' });
     }
     const { minPeriodDays, maxPeriodDays, quotaDays, quotaWindowDays } = config.safeZones;
     if (minPeriodDays > maxPeriodDays || quotaDays > quotaWindowDays) {

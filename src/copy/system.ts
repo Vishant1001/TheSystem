@@ -196,6 +196,36 @@ export const systemCopy = {
     autoCompleted: 'The System marked a quest complete.',
     autoReversed: 'The System withdrew a quest.',
   },
+  /** Phase 2.5 notifications (ADR-8): titles and bodies, System voice. */
+  notifications: {
+    penaltyWarning: {
+      title: '[WARNING]',
+      body: (hours: number) =>
+        `Daily quest incomplete. Penalty Zone in ${String(hours)} ${hours === 1 ? 'hour' : 'hours'}.`,
+    },
+    finalHour: {
+      title: '[FINAL HOUR]',
+      body: (duration: string) => `${duration} until the Penalty Zone.`,
+    },
+    trialDeadline: {
+      title: '[TRIAL]',
+      body: (hours: number, trial: string) =>
+        `${String(hours)} ${hours === 1 ? 'hour' : 'hours'} left: ${trial}.`,
+    },
+    dailyQuest: {
+      title: '[DAILY QUEST]',
+      body: 'The daily quest has arrived.',
+    },
+    restOver: {
+      title: '[REST OVER]',
+      body: 'Next set.',
+    },
+    /** 60 -> "1 hour", 120 -> "2 hours", 90 -> "90 minutes". */
+    duration: (minutes: number) =>
+      minutes % 60 === 0
+        ? `${String(minutes / 60)} ${minutes === 60 ? 'hour' : 'hours'}`
+        : `${String(minutes)} minutes`,
+  },
   gym: {
     startWorkout: 'Start workout',
     resumeWorkout: 'Resume workout',
