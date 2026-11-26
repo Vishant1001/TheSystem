@@ -147,6 +147,10 @@ describe('morning time (b10)', () => {
     }
   });
 
+  it.each(data.morningTimes)('shared parity case $time -> $allowed', ({ time, allowed }) => {
+    expect(morningTimeAllowed(time)).toBe(allowed);
+  });
+
   it('allows the rollover hour up to, not including, the earliest warning hour', () => {
     expect(morningTimeAllowed('03:00')).toBe(true);
     expect(morningTimeAllowed('02:59')).toBe(false);

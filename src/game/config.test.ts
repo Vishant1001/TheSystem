@@ -91,6 +91,7 @@ describe('sqlConfigSlice', () => {
       stones: GAME_CONFIG.stones,
       safe_zones: GAME_CONFIG.safeZones,
       gym: GAME_CONFIG.gym,
+      notifications: GAME_CONFIG.notifications,
     });
   });
 });

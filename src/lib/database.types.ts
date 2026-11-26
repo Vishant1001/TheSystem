@@ -339,6 +339,68 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_log: {
+        Row: {
+          fire_at: string;
+          game_date: string;
+          id: string;
+          sent_at: string;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fire_at: string;
+          game_date: string;
+          id?: string;
+          sent_at?: string;
+          type: string;
+          user_id: string;
+        };
+        Update: {
+          fire_at?: string;
+          game_date?: string;
+          id?: string;
+          sent_at?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_prefs: {
+        Row: {
+          daily_quest: boolean;
+          final_hour: boolean;
+          morning_time: string;
+          penalty_warning: boolean;
+          rest_over: boolean;
+          trial_deadline: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          daily_quest: boolean;
+          final_hour: boolean;
+          morning_time: string;
+          penalty_warning: boolean;
+          rest_over: boolean;
+          trial_deadline: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          daily_quest?: boolean;
+          final_hour?: boolean;
+          morning_time?: string;
+          penalty_warning?: boolean;
+          rest_over?: boolean;
+          trial_deadline?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       penalties: {
         Row: {
           acknowledged_at: string | null;
@@ -499,6 +561,43 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          device_label: string | null;
+          endpoint: string;
+          failure_count: number;
+          id: string;
+          last_success_at: string | null;
+          p256dh: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          device_label?: string | null;
+          endpoint: string;
+          failure_count?: number;
+          id?: string;
+          last_success_at?: string | null;
+          p256dh: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          device_label?: string | null;
+          endpoint?: string;
+          failure_count?: number;
+          id?: string;
+          last_success_at?: string | null;
+          p256dh?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       quest_completions: {
         Row: {
@@ -1074,6 +1173,7 @@ export type Database = {
         Args: { p_kind: string; p_prior_e1rm: number; p_prior_max_weight: number; p_sets: Json };
         Returns: Json;
       };
+      dispatch_due_notifications: { Args: { p_now?: string }; Returns: Json };
       e1rm_centi: { Args: { p_reps: number; p_weight_centi: number }; Returns: number };
       earns_stone: {
         Args: { p_held: number; p_mode: string; p_streak_after: number; p_streak_before: number };
@@ -1147,7 +1247,31 @@ export type Database = {
         Args: { p_from_custom_id: string; p_into_exercise_id: string };
         Returns: Json;
       };
+      morning_time_allowed: { Args: { p_text: string }; Returns: boolean };
       next_streak: { Args: { p_effect: string; p_previous: number }; Returns: number };
+      notification_day_facts: { Args: { p_day: string; p_user: string }; Returns: Json };
+      notification_default_prefs: {
+        Args: { p_user: string };
+        Returns: {
+          daily_quest: boolean;
+          final_hour: boolean;
+          morning_time: string;
+          penalty_warning: boolean;
+          rest_over: boolean;
+          trial_deadline: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'notification_prefs';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      notification_input_for: { Args: { p_at: string; p_user: string }; Returns: Json };
+      notification_prefs_json: { Args: { p_user: string }; Returns: Json };
+      notifications_due_for: { Args: { p_now: string; p_user: string }; Returns: Json };
       onboard_hunter: {
         Args: {
           p_hunter_name: string;
@@ -1220,6 +1344,10 @@ export type Database = {
         Returns: boolean;
       };
       pending_report: { Args: Record<PropertyKey, never>; Returns: Json };
+      planned_notifications: {
+        Args: { p_input: Json; p_now: string; p_prefs: Json };
+        Returns: Json;
+      };
       pr_best: {
         Args: { p_exercise_id: string; p_pr_kind: string; p_user: string };
         Returns: number;
@@ -1256,6 +1384,11 @@ export type Database = {
       quest_xp_for: { Args: { p_difficulty: string }; Returns: number };
       rebase_pr_baselines: { Args: { p_exercise_id: string; p_user: string }; Returns: number };
       redeem_penalty: { Args: { p_penalty_id: string }; Returns: Json };
+      register_push_subscription: {
+        Args: { p_auth: string; p_device_label?: string; p_endpoint: string; p_p256dh: string };
+        Returns: Json;
+      };
+      remove_push_subscription: { Args: { p_id: string }; Returns: Json };
       resolve_exercise: {
         Args: { p_exercise_id: string; p_name: string; p_user: string };
         Returns: {
@@ -1308,6 +1441,17 @@ export type Database = {
         Returns: string;
       };
       safe_start_for: { Args: { p_user: string }; Returns: string };
+      set_notification_prefs: {
+        Args: {
+          p_daily_quest: boolean;
+          p_final_hour: boolean;
+          p_morning_time: string;
+          p_penalty_warning: boolean;
+          p_rest_over: boolean;
+          p_trial_deadline: boolean;
+        };
+        Returns: Json;
+      };
       set_rest_timer: { Args: { p_seconds: number }; Returns: Json };
       split_by_weight: {
         Args: { p_minimum?: number; p_stats: Json; p_total: number };
@@ -1348,6 +1492,7 @@ export type Database = {
         Args: { p_penalty_mode: string; p_rest_days: number[] };
         Returns: Json;
       };
+      wall_time_instant: { Args: { p_day: string; p_time: string; p_tz: string }; Returns: string };
       weakened_stat_for: { Args: { p_tags: string[] }; Returns: string };
       weakened_stat_on: { Args: { p_day: string; p_user: string }; Returns: string };
       weekdays_are_distinct: { Args: { p_days: number[] }; Returns: boolean };

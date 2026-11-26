@@ -85,6 +85,12 @@ insert into public.bosses (user_id, exercise_id, target_weight_kg, target_reps, 
 select '22222222-2222-2222-2222-222222222222', id, 100, 1, 'C'
 from public.exercises where name = 'B secret lift';
 
+-- Phase 2.5: B's push subscription and a notification it was sent.
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+values ('22222222-2222-2222-2222-222222222222', 'https://push.example.test/b-secret', 'key', 'auth');
+insert into public.notification_log (user_id, type, game_date, fire_at)
+values ('22222222-2222-2222-2222-222222222222', 'daily_quest', current_date, now());
+
 -- ---------------------------------------------------------------------------
 -- Act as A and try to see or touch B.
 -- ---------------------------------------------------------------------------
@@ -149,6 +155,15 @@ begin
 
   select count(*) into v_count from public.bosses where user_id = v_user_b;
   if v_count <> 0 then v_leaks := v_leaks || 'bosses '; end if;
+
+  select count(*) into v_count from public.notification_prefs where user_id = v_user_b;
+  if v_count <> 0 then v_leaks := v_leaks || 'notification_prefs '; end if;
+
+  select count(*) into v_count from public.push_subscriptions where user_id = v_user_b;
+  if v_count <> 0 then v_leaks := v_leaks || 'push_subscriptions '; end if;
+
+  select count(*) into v_count from public.notification_log where user_id = v_user_b;
+  if v_count <> 0 then v_leaks := v_leaks || 'notification_log '; end if;
 
   if v_leaks <> '' then
     raise exception 'RLS LEAK: hunter A can read hunter B rows in: %', v_leaks;
@@ -285,7 +300,15 @@ begin
     'delete from public.personal_records',
     format('insert into public.bosses (user_id, exercise_id, target_weight_kg, target_reps, difficulty) select %L, id, 1, 1, ''S'' from public.exercises limit 1', v_user_a),
     'update public.bosses set defeated_on = current_date',
-    'delete from public.bosses'
+    'delete from public.bosses',
+    format('insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values (%L, ''https://push.example.test/a'', ''k'', ''a'')', v_user_a),
+    'update public.push_subscriptions set failure_count = 0',
+    format('insert into public.notification_prefs select * from public.notification_prefs where user_id = %L', v_user_a),
+    'update public.notification_prefs set penalty_warning = false',
+    'delete from public.notification_prefs',
+    format('insert into public.notification_log (user_id, type, game_date, fire_at) values (%L, ''daily_quest'', current_date, now())', v_user_a),
+    'update public.notification_log set sent_at = now()',
+    'delete from public.notification_log'
   ]
   loop
     v_blocked := false;
@@ -424,6 +447,25 @@ begin
     raise exception 'RLS LEAK: exercise_summaries() returned hunter B''s history';
   end if;
 
+  -- 5f. Nor touch B's push subscription: a direct delete reaches no row, the
+  --     RPC says it does not exist (Phase 2.5).
+  execute 'reset role';
+  select id into v_quest_b from public.push_subscriptions where user_id = v_user_b;
+  execute 'set local role authenticated';
+  delete from public.push_subscriptions where id = v_quest_b;
+  if found then
+    raise exception 'SECURITY FAILURE: hunter A deleted a push subscription owned by B';
+  end if;
+  v_blocked := false;
+  begin
+    perform public.remove_push_subscription(v_quest_b);
+  exception when others then
+    v_blocked := sqlerrm like 'SUBSCRIPTION_NOT_FOUND%';
+  end;
+  if not v_blocked then
+    raise exception 'SECURITY FAILURE: hunter A removed a push subscription owned by B';
+  end if;
+
   -- 5d. Nor edit or retire B's boss, nor merge or log B's custom exercise.
   execute 'reset role';
   select id into v_quest_b from public.bosses where user_id = v_user_b limit 1;
@@ -543,7 +585,16 @@ begin
     'select public.award_workout(''22222222-2222-2222-2222-222222222222''::uuid, null::public.workouts)',
     'select public.reverse_workout_awards(''22222222-2222-2222-2222-222222222222''::uuid, gen_random_uuid())',
     'select public.boss_json(null::public.bosses)',
-    'select public.assert_boss_fields(1, 1, ''E'', null)'
+    'select public.assert_boss_fields(1, 1, ''E'', null)',
+    'select public.morning_time_allowed(''08:00'')',
+    'select public.wall_time_instant(current_date, ''08:00'', ''UTC'')',
+    'select public.planned_notifications(''{}''::jsonb, ''{}''::jsonb, now())',
+    'select public.notification_day_facts(''22222222-2222-2222-2222-222222222222''::uuid, current_date)',
+    'select public.notification_input_for(''22222222-2222-2222-2222-222222222222''::uuid, now())',
+    'select public.notification_prefs_json(''22222222-2222-2222-2222-222222222222''::uuid)',
+    'select public.notification_default_prefs(''22222222-2222-2222-2222-222222222222''::uuid)',
+    'select public.notifications_due_for(''22222222-2222-2222-2222-222222222222''::uuid, now())',
+    'select public.dispatch_due_notifications(now())'
   ]
   loop
     v_blocked := false;
@@ -651,7 +702,10 @@ begin
     'select public.archive_boss(gen_random_uuid())',
     'select public.merge_exercise(gen_random_uuid(), gen_random_uuid())',
     'select public.set_rest_timer(90)',
-    'select public.exercise_summaries()'
+    'select public.exercise_summaries()',
+    'select public.set_notification_prefs(true, true, true, true, true, ''08:00'')',
+    'select public.register_push_subscription(''https://push.example.test/x'', ''k'', ''a'')',
+    'select public.remove_push_subscription(gen_random_uuid())'
   ]
   loop
     v_blocked := false;
@@ -685,11 +739,13 @@ declare
     'undo_completion', 'update_hunter_profile', 'update_hunter_rules',
     'choose_penalty', 'acknowledge_penalty', 'redeem_penalty',
     'create_boss', 'update_boss', 'archive_boss', 'merge_exercise',
-    'set_rest_timer', 'exercise_summaries'
+    'set_rest_timer', 'exercise_summaries',
+    'set_notification_prefs', 'register_push_subscription', 'remove_push_subscription'
   ];
   -- A trigger function cannot be called directly, whatever its grant says.
   v_trigger_functions text[] := array[
-    'quests_guard_immutable', 'penalties_guard_transition', 'exercises_guard_immutable'
+    'quests_guard_immutable', 'penalties_guard_transition', 'exercises_guard_immutable',
+    'hunters_seed_notification_prefs'
   ];
   v_extra text;
   v_missing text;

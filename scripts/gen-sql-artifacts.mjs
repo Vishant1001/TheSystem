@@ -21,7 +21,9 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const CONFIG_MIGRATION_PATH = 'supabase/migrations/20261123000100_game_config_v2.sql';
+export const CONFIG_MIGRATION_PATH = 'supabase/migrations/20261128000100_game_config_v3.sql';
+/** Frozen: applied on hosted in Phase 2. Never regenerated. */
+export const PHASE2_CONFIG_MIGRATION_PATH = 'supabase/migrations/20261123000100_game_config_v2.sql';
 /** Frozen: applied on hosted in Phase 1. Never regenerated. */
 export const PHASE1_CONFIG_MIGRATION_PATH = 'supabase/migrations/20261122000300_game_config.sql';
 export const PARITY_TEST_PATH = 'supabase/tests/game_date_parity.sql';
@@ -53,6 +55,7 @@ export function sqlConfigRows(config) {
     ['stones', config.stones],
     ['safe_zones', config.safeZones],
     ['gym', config.gym],
+    ['notifications', config.notifications],
   ];
 }
 
@@ -67,7 +70,8 @@ export function buildGameConfigMigration(config) {
 -- level curve sizes XP Debt). Both read these same numbers.
 --
 -- Forward-only: this re-seeds every key with an upsert, so it supersedes the
--- Phase 1 seed (20261122000300_game_config.sql) without editing it.
+-- earlier seeds (20261122000300_game_config.sql, 20261123000100_game_config_v2.sql)
+-- without editing them.
 
 insert into public.game_config (key, value)
 values
@@ -719,6 +723,62 @@ $$;
 `;
 }
 
+export const NOTIFICATION_PARITY_TEST_PATH = 'supabase/tests/notification_parity.sql';
+
+function jsonb(value) {
+  return `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
+}
+
+/**
+ * ADR-8 parity: the SQL planner twin against the vectors notifications.test.ts
+ * runs through plannedNotifications, plus the morning-time bounds.
+ */
+export function buildNotificationParityTest(data) {
+  const planner = data.vectors
+    .map((vector) =>
+      [
+        `  -- ${vector.note}`,
+        `  v_count := v_count + 1;`,
+        `  v_actual := public.planned_notifications(${jsonb(vector.input)},`,
+        `    ${jsonb(vector.prefs ?? data.defaultPrefs)}, timestamptz '${vector.now}');`,
+        `  if v_actual is distinct from ${jsonb(vector.expected)} then`,
+        `    raise exception 'planned_notifications mismatch (%): got %', ${sqlLiteral(vector.note.replaceAll("'", "''"))}, v_actual;`,
+        `  end if;`,
+      ].join('\n'),
+    )
+    .join('\n\n');
+  const morning = data.morningTimes
+    .map((item) =>
+      [
+        `  v_count := v_count + 1;`,
+        `  if public.morning_time_allowed('${item.time}') is distinct from ${String(item.allowed)} then`,
+        `    raise exception 'morning_time_allowed(%) should be %', '${item.time}', ${String(item.allowed)};`,
+        `  end if;`,
+      ].join('\n'),
+    )
+    .join('\n');
+
+  return `${GENERATED_HEADER}
+-- Notification planner parity (ADR-8). Generated from
+-- src/game/testdata/notification-vectors.json, the same file
+-- notifications.test.ts runs against the engine.
+
+do $$
+declare
+  v_count integer := 0;
+  v_actual jsonb;
+begin
+${planner}
+
+  raise notice 'notification planner parity: % vectors passed', v_count;
+  v_count := 0;
+${morning}
+  raise notice 'morning time bounds parity: % cases passed', v_count;
+end;
+$$;
+`;
+}
+
 function main() {
   const config = JSON.parse(readFileSync(join(root, 'src/game/game-config.json'), 'utf8'));
   const vectors = JSON.parse(
@@ -769,6 +829,12 @@ function main() {
   console.log(`wrote ${GYM_PARITY_TEST_PATH}`);
 
   writeFileSync(join(root, CONFIG_MIGRATION_PATH), buildGameConfigMigration(config), 'utf8');
+  writeFileSync(
+    join(root, NOTIFICATION_PARITY_TEST_PATH),
+    buildNotificationParityTest(readJson('src/game/testdata/notification-vectors.json')),
+    'utf8',
+  );
+  console.log(`wrote ${NOTIFICATION_PARITY_TEST_PATH}`);
   writeFileSync(join(root, PARITY_TEST_PATH), buildGameDateParityTest(vectors, config), 'utf8');
   writeFileSync(
     join(root, SCHEDULE_PARITY_TEST_PATH),

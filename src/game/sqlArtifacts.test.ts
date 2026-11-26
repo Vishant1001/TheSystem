@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { GAME_CONFIG, sqlConfigSlice } from './config';
 import vectors from './testdata/game-date-vectors.json';
 import scheduleVectors from './testdata/schedule-vectors.json';
-import configMigration from '../../supabase/migrations/20261123000100_game_config_v2.sql?raw';
+import configMigration from '../../supabase/migrations/20261128000100_game_config_v3.sql?raw';
+import phase2ConfigMigration from '../../supabase/migrations/20261123000100_game_config_v2.sql?raw';
+import notificationParityTest from '../../supabase/tests/notification_parity.sql?raw';
+import notificationVectors from './testdata/notification-vectors.json';
 import phase1ConfigMigration from '../../supabase/migrations/20261122000300_game_config.sql?raw';
 import parityTest from '../../supabase/tests/game_date_parity.sql?raw';
 import scheduleParityTest from '../../supabase/tests/quest_schedule_parity.sql?raw';
@@ -53,12 +56,19 @@ describe('generated game_config migration', () => {
     expect(configMigration).toContain('on conflict (key) do update');
   });
 
-  it('re-seeds every key of the frozen Phase 1 seed, so the newest value wins', () => {
-    // The Phase 1 seed is applied on hosted and never edited (forward-only).
-    const phase1 = parseSeededConfig(phase1ConfigMigration);
+  it('re-seeds every key of the frozen earlier seeds, so the newest value wins', () => {
+    // The Phase 1 and Phase 2 seeds are applied on hosted and never edited.
     const latest = parseSeededConfig(configMigration);
-    expect(Object.keys(phase1).length).toBeGreaterThan(0);
-    for (const key of Object.keys(phase1)) expect(latest).toHaveProperty(key);
+    for (const frozen of [phase1ConfigMigration, phase2ConfigMigration]) {
+      const earlier = parseSeededConfig(frozen);
+      expect(Object.keys(earlier).length).toBeGreaterThan(0);
+      for (const key of Object.keys(earlier)) expect(latest).toHaveProperty(key);
+    }
+  });
+
+  it('carries the Phase 2.5 notification settings to SQL (config v3)', () => {
+    expect(parseSeededConfig(configMigration)).toHaveProperty('notifications');
+    expect(parseSeededConfig(phase2ConfigMigration)).not.toHaveProperty('notifications');
   });
 });
 
@@ -207,6 +217,20 @@ describe('generated gym parity test (Steps 2.5-2.6)', () => {
   it('carries the hand-written notes', () => {
     for (const vector of [...gymVectors.prs, ...gymVectors.setXp, ...gymVectors.bosses]) {
       expect(gymParityTest).toContain(`-- ${vector.note}`);
+    }
+  });
+});
+
+describe('generated notification parity test (N2)', () => {
+  it('asserts every planner vector and every morning-time case', () => {
+    expect([...notificationParityTest.matchAll(/public\.planned_notifications\(/g)]).toHaveLength(
+      notificationVectors.vectors.length,
+    );
+    expect([...notificationParityTest.matchAll(/public\.morning_time_allowed\(/g)]).toHaveLength(
+      notificationVectors.morningTimes.length,
+    );
+    for (const vector of notificationVectors.vectors) {
+      expect(notificationParityTest).toContain(`-- ${vector.note}`);
     }
   });
 });

@@ -19,9 +19,10 @@ expected_tables(name) as (
     ('food_entries'), ('workouts'), ('workout_sets'), ('xp_events'),
     ('stat_allocations'), ('daily_logs'), ('game_config'),
     ('safe_periods'), ('redemption_stone_events'), ('penalties'),
-    ('exercises'), ('personal_records'), ('bosses')
+    ('exercises'), ('personal_records'), ('bosses'),
+    ('notification_prefs'), ('push_subscriptions'), ('notification_log')
 ),
--- The client surface: exactly these 26 RPCs. Trigger functions are left out
+-- The client surface: exactly these 29 RPCs. Trigger functions are left out
 -- of the comparison: they can never be called directly.
 expected_client_functions(name) as (
   values
@@ -32,19 +33,20 @@ expected_client_functions(name) as (
     ('start_safe_period'), ('end_safe_period'), ('update_hunter_rules'),
     ('choose_penalty'), ('acknowledge_penalty'), ('redeem_penalty'),
     ('create_boss'), ('update_boss'), ('archive_boss'), ('merge_exercise'),
-    ('set_rest_timer'), ('exercise_summaries')
+    ('set_rest_timer'), ('exercise_summaries'),
+    ('set_notification_prefs'), ('register_push_subscription'), ('remove_push_subscription')
 ),
 expected_config_keys(key) as (
   values
     ('version'), ('game_day_start_hour'), ('quest_xp_by_difficulty'), ('daily_caps'),
     ('stat_xp_divisor'), ('min_stat_xp_per_tag'), ('free_points_per_daily_clear'),
     ('close_days_max_backfill'), ('level_curve'), ('stat_order'), ('award_sources'),
-    ('penalty'), ('stones'), ('safe_zones'), ('gym')
+    ('penalty'), ('stones'), ('safe_zones'), ('gym'), ('notifications')
 ),
 -- Objects created by the last migration; their presence means every migration
 -- before it ran too.
 latest_migration_functions(name) as (
-  values ('set_rest_timer'), ('exercise_summaries')
+  values ('planned_notifications'), ('dispatch_due_notifications'), ('notifications_due_for')
 ),
 
 -- ---------------------------------------------------------------------------
@@ -73,7 +75,7 @@ anon_can_execute as (
 ),
 -- Table privileges that differ from the design: authenticated may SELECT every
 -- table, INSERT and UPDATE only quests and exercises (custom rows, by policy),
--- DELETE nothing; anon may do nothing.
+-- DELETE only their own push subscriptions (by policy); anon may do nothing.
 grant_violations as (
   select format('%s %s on %s', role_name, privilege, t.name) as violation
   from expected_tables t
@@ -85,13 +87,14 @@ grant_violations as (
            when role_name = 'anon' then false
            when privilege = 'SELECT' then true
            when privilege in ('INSERT', 'UPDATE') then t.name in ('quests', 'exercises')
+           when privilege = 'DELETE' then t.name = 'push_subscriptions'
            else false
          end
 ),
 
 checks(ord, check_name, passed, detail) as (
   -- 1 -----------------------------------------------------------------------
-  select 1, 'All 17 tables exist',
+  select 1, 'All 20 tables exist',
     not exists (select 1 from expected_tables e where e.name not in (select name from public_tables)),
     coalesce(
       'missing: ' || (select string_agg(e.name, ', ') from expected_tables e
@@ -140,7 +143,7 @@ checks(ord, check_name, passed, detail) as (
 
   -- 5 -----------------------------------------------------------------------
   union all
-  select 5, 'authenticated can EXECUTE exactly the 26 RPCs',
+  select 5, 'authenticated can EXECUTE exactly the 29 RPCs',
     not exists (select name from expected_client_functions
                 except select name from authenticated_can_execute)
     and not exists (select name from authenticated_can_execute
@@ -168,7 +171,7 @@ checks(ord, check_name, passed, detail) as (
     not exists (select 1 from grant_violations),
     coalesce(
       'differs: ' || (select string_agg(violation, ', ') from grant_violations),
-      'authenticated: SELECT all, INSERT/UPDATE quests and exercises only; anon: nothing')
+      'authenticated: SELECT all, INSERT/UPDATE quests and exercises, DELETE push subscriptions only; anon: nothing')
 
   -- 8 -----------------------------------------------------------------------
   union all
@@ -213,7 +216,7 @@ checks(ord, check_name, passed, detail) as (
       'missing: ' || (select string_agg(name, ', ') from (
         select name from latest_migration_functions
         except select name from public_functions) l),
-      'Logger support functions present (migration 20261127000100)')
+      'Notification functions present (migration 20261128000300)')
 
   -- 12 ----------------------------------------------------------------------
   union all
@@ -240,6 +243,42 @@ checks(ord, check_name, passed, detail) as (
       (select count(*) from public.exercises where user_id is not null),
       (select count(exercise_id) from public.workout_sets),
       (select count(*) from public.workout_sets))
+
+  -- 15 ----------------------------------------------------------------------
+  union all
+  select 15, 'Notification dispatch scheduled every minute (pg_cron + pg_net)',
+    exists (select 1 from pg_extension where extname = 'pg_cron')
+    and exists (select 1 from pg_extension where extname = 'pg_net')
+    and exists (select 1 from cron.job
+                where jobname = 'dispatch-due-notifications' and schedule = '* * * * *' and active),
+    format('pg_cron %s, pg_net %s, job %s',
+      coalesce((select extversion from pg_extension where extname = 'pg_cron'), 'missing'),
+      coalesce((select extversion from pg_extension where extname = 'pg_net'), 'missing'),
+      coalesce((select case when active then 'active' else 'inactive' end || ' ' || schedule
+                from cron.job where jobname = 'dispatch-due-notifications'), 'missing'))
+
+  -- 17 ----------------------------------------------------------------------
+  -- By name only: vault.secrets holds the encrypted value; this never reads
+  -- vault.decrypted_secrets and never prints a value.
+  union all
+  select 17, 'Dispatch secrets exist in Vault (names only)',
+    exists (select 1 from vault.secrets where name = 'notifications_send_push_url')
+    and exists (select 1 from vault.secrets where name = 'notifications_dispatch_secret'),
+    format('notifications_send_push_url: %s, notifications_dispatch_secret: %s',
+      case when exists (select 1 from vault.secrets where name = 'notifications_send_push_url')
+           then 'present' else 'MISSING' end,
+      case when exists (select 1 from vault.secrets where name = 'notifications_dispatch_secret')
+           then 'present' else 'MISSING' end)
+
+  -- 16 ----------------------------------------------------------------------
+  union all
+  select 16, 'Every hunter has notification preferences',
+    not exists (select 1 from public.hunters h
+                where not exists (select 1 from public.notification_prefs p where p.user_id = h.user_id)),
+    format('%s hunters, %s preference rows, %s push subscriptions',
+      (select count(*) from public.hunters),
+      (select count(*) from public.notification_prefs),
+      (select count(*) from public.push_subscriptions))
 )
 
 select check_name, case when passed then 'PASS' else 'FAIL' end as status, detail

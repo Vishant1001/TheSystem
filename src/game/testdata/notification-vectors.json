@@ -783,5 +783,35 @@
         }
       ]
     }
+  ],
+  "morningTimes": [
+    {
+      "time": "03:00",
+      "allowed": true
+    },
+    {
+      "time": "02:59",
+      "allowed": false
+    },
+    {
+      "time": "08:00",
+      "allowed": true
+    },
+    {
+      "time": "20:59",
+      "allowed": true
+    },
+    {
+      "time": "21:00",
+      "allowed": false
+    },
+    {
+      "time": "8:00",
+      "allowed": false
+    },
+    {
+      "time": "07:60",
+      "allowed": false
+    }
   ]
 }

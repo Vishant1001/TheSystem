@@ -75,7 +75,7 @@ const gameConfigSchema = z.object({
     /** An unfinished workout warns this many minutes before the rollover. */
     finishWarningMinutes: positiveInt,
   }),
-  /** Phase 2.5 notifications (ADR-8). Reaches SQL in N2 (config v3). */
+  /** Phase 2.5 notifications (ADR-8). In the SQL slice since N2 (config v3). */
   notifications: z.object({
     /** "Final hour" fires this long before the rollover (b1: not a wall time). */
     finalHourMinutesBeforeRollover: positiveInt,
@@ -284,5 +284,7 @@ export function sqlConfigSlice(config: GameConfig = GAME_CONFIG) {
     stones: config.stones,
     safe_zones: config.safeZones,
     gym: config.gym,
+    // Phase 2.5 (N2, config v3): the server planner and dispatcher read these.
+    notifications: config.notifications,
   };
 }

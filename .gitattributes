@@ -1,0 +1,28 @@
+# Every text file is stored and checked out with LF line endings, on every
+# OS, whatever core.autocrlf says. Windows checkouts must never bring CRLF back
+# (decisions log, Phase 2.5 N2 review). Git detects text vs binary itself;
+# the binary formats this project ships or will ship are pinned below.
+* text=auto eol=lf
+
+# Images and fonts
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+
+# Android (Phase 2.5, N5+)
+*.jar binary
+*.aar binary
+*.apk binary
+*.aab binary
+*.jks binary
+*.keystore binary
+
+# Windows scripts keep CRLF (gradlew.bat etc.)
+*.bat text eol=crlf
+*.cmd text eol=crlf

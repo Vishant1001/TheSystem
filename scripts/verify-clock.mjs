@@ -18,6 +18,7 @@ const files = [
   'supabase/tests/smoke_safe_zones.sql',
   'supabase/tests/smoke_penalty_zone.sql',
   'supabase/tests/smoke_gym.sql',
+  'supabase/tests/smoke_notifications.sql',
 ];
 const offsets = Array.from({ length: 24 }, (_, index) => index - 11); // -11 .. +12
 
