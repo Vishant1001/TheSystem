@@ -725,6 +725,27 @@ $$;
 
 export const NOTIFICATION_PARITY_TEST_PATH = 'supabase/tests/notification_parity.sql';
 
+/** [source in src/, generated copy for the send-push Edge Function] */
+export const SHARED_FUNCTION_FILES = [
+  ['src/copy/notification-copy.json', 'supabase/functions/_shared/notification-copy.json'],
+  [
+    'src/copy/testdata/notification-text-vectors.json',
+    'supabase/functions/_shared/notification-text-vectors.json',
+  ],
+];
+
+/** The source JSON plus a marker saying where it comes from. */
+export function buildSharedFunctionJson(data, source) {
+  return `${JSON.stringify(
+    {
+      _generated: `GENERATED FILE - DO NOT EDIT BY HAND. Source: ${source}. Regenerate: npm run gen:sql`,
+      ...data,
+    },
+    null,
+    2,
+  )}\n`;
+}
+
 function jsonb(value) {
   return `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
 }
@@ -835,6 +856,13 @@ function main() {
     'utf8',
   );
   console.log(`wrote ${NOTIFICATION_PARITY_TEST_PATH}`);
+
+  // The send-push Edge Function can only bundle files under supabase/functions,
+  // so it gets generated copies of the notification wording and its vectors.
+  for (const [source, target] of SHARED_FUNCTION_FILES) {
+    writeFileSync(join(root, target), buildSharedFunctionJson(readJson(source), source), 'utf8');
+    console.log(`wrote ${target}`);
+  }
   writeFileSync(join(root, PARITY_TEST_PATH), buildGameDateParityTest(vectors, config), 'utf8');
   writeFileSync(
     join(root, SCHEDULE_PARITY_TEST_PATH),

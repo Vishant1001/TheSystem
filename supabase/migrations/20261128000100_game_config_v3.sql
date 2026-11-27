@@ -27,7 +27,7 @@ values
   ('stones', '{"streakInterval":7,"maxHeld":3}'::jsonb),
   ('safe_zones', '{"maxRestDays":2,"minPeriodDays":1,"maxPeriodDays":7,"quotaDays":10,"quotaWindowDays":30}'::jsonb),
   ('gym', '{"kinds":{"strength":"STR","cardio":"AGI","mobility":"VIT"},"libraryCategoryKinds":{"strength":"strength","powerlifting":"strength","olympic weightlifting":"strength","strongman":"strength","cardio":"cardio","plyometrics":"cardio","stretching":"mobility"},"setXp":2,"maxWorkingSetsPerDay":20,"pr":{"xp":25,"statXp":10,"maxBonusesPerDay":2,"e1rmMinReps":1,"e1rmMaxReps":12,"e1rmRepsDivisor":30,"kinds":["strength"]},"boss":{"xpMultiplier":2,"freePoints":1,"maxActive":5,"defaultTargetReps":1,"kinds":["strength"]},"restTimer":{"defaultSeconds":90,"stepSeconds":15,"minSeconds":15,"maxSeconds":600}}'::jsonb),
-  ('notifications', '{"finalHourMinutesBeforeRollover":60,"trialWarningMinutes":120,"defaultMorningTime":"08:00","planningWindowHours":24,"dispatchGraceMinutes":10,"defaults":{"penaltyWarning":true,"finalHour":true,"trialDeadline":true,"dailyQuest":true,"restOver":true}}'::jsonb)
+  ('notifications', '{"finalHourMinutesBeforeRollover":60,"trialWarningMinutes":120,"defaultMorningTime":"08:00","planningWindowHours":24,"dispatchGraceMinutes":10,"pushTtlMinutes":60,"defaults":{"penaltyWarning":true,"finalHour":true,"trialDeadline":true,"dailyQuest":true,"restOver":true}}'::jsonb)
 on conflict (key) do update
   set value = excluded.value,
       updated_at = now();

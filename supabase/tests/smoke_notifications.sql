@@ -91,6 +91,10 @@ declare
   v_result jsonb;
   v_queued bigint := pg_temp.queued();
 begin
+  -- Whatever this database holds (npm run notifications:local sets real
+  -- local secrets), this test starts unconfigured. Rolled back at the end.
+  delete from vault.secrets
+  where name in ('notifications_send_push_url', 'notifications_dispatch_secret');
   perform pg_temp.make_hunter(v_user, 'Unconfigured', 0, array['Study']);
   perform pg_temp.subscribe(v_user);
   v_result := public.dispatch_due_notifications(pg_temp.today_at(v_user, '23:01'));
@@ -324,6 +328,84 @@ begin
   perform public.remove_push_subscription(v_id);
 
   raise notice 'E. defaults on creation; prefs saved and bounded; subscriptions validated, moved, removed by owner only';
+end;
+$$;
+
+-- ===========================================================================
+-- F. Push TTL per type (N3 review): never past the moment the notification
+--    stops being true; already past = not logged, not sent.
+-- ===========================================================================
+do $$
+declare
+  -- B (from section B): Study open, default prefs (E switches A's final hour off).
+  v_a uuid := 'c1000000-0000-0000-0000-000000000002';
+  v_trial uuid := 'c1000000-0000-0000-0000-00000000000b';
+  -- Game day 2026-11-24 in Berlin ends 2026-11-25 03:00 CET = 02:00Z.
+  v_input jsonb := jsonb_build_object(
+    'timeZone', 'Europe/Berlin',
+    'trial', jsonb_build_object('deadline', '2026-11-25T04:00:00Z', 'title', 'Survival circuit'));
+  v_cap integer := (public.game_config_value('notifications') ->> 'pushTtlMinutes')::integer * 60;
+  v_end timestamptz;
+  v_deadline timestamptz;
+  v_due jsonb;
+  v_case record;
+begin
+  -- The rule itself, at its boundaries.
+  for v_case in
+    select * from (values
+      ('final_hour', '2026-11-25T01:59:00Z', 60, 'final hour sent 1 minute before the rollover'),
+      ('final_hour', '2026-11-25T02:00:00Z', 0, 'at the rollover: no longer true'),
+      ('final_hour', '2026-11-25T02:01:00Z', -60, 'after the rollover'),
+      ('penalty_warning', '2026-11-24T22:01:00Z', v_cap, 'warning at 23:01: capped at the TTL maximum'),
+      ('penalty_warning', '2026-11-25T01:30:00Z', 1800, 'warning sent late: until the rollover'),
+      ('trial_deadline', '2026-11-25T02:01:00Z', v_cap, 'trial reminder on time: capped'),
+      ('trial_deadline', '2026-11-25T03:59:30Z', 30, 'trial reminder 30 s before the deadline'),
+      ('trial_deadline', '2026-11-25T04:00:00Z', 0, 'at the deadline: no longer true'),
+      ('daily_quest', '2026-11-25T07:01:00Z', v_cap, 'daily quest: the cap')
+    ) as t(type, now_at, expected, note)
+  loop
+    if public.notification_ttl_seconds(
+         jsonb_build_object('type', v_case.type, 'gameDate', '2026-11-24'),
+         v_input, v_case.now_at::timestamptz) <> v_case.expected then
+      raise exception 'F: % (expected %, got %)', v_case.note, v_case.expected,
+        public.notification_ttl_seconds(
+          jsonb_build_object('type', v_case.type, 'gameDate', '2026-11-24'),
+          v_input, v_case.now_at::timestamptz);
+    end if;
+  end loop;
+  if public.notification_ttl_seconds(jsonb_build_object('type', 'trial_deadline', 'gameDate', '2026-11-24'),
+       jsonb_build_object('timeZone', 'Europe/Berlin', 'trial', null), now()) <> 0 then
+    raise exception 'F: a trial reminder without a trial must not be sent';
+  end if;
+
+  -- Through the dispatcher's own path: an on-time trial reminder carries the cap.
+  v_deadline := (select trial_deadline from public.penalties where user_id = v_trial);
+  v_due := public.notifications_due_for(v_trial, v_deadline - interval '119 minutes');
+  if not exists (select 1 from jsonb_array_elements(v_due) i
+                 where i ->> 'type' = 'trial_deadline' and (i ->> 'ttlSeconds')::integer = v_cap) then
+    raise exception 'F: the trial reminder must carry ttlSeconds = %: %', v_cap, v_due;
+  end if;
+
+  -- With the final hour moved to 1 minute before the rollover (this
+  -- transaction only), the boundary is reachable inside the grace window:
+  update public.game_config
+  set value = jsonb_set(value, '{finalHourMinutesBeforeRollover}', '1')
+  where key = 'notifications';
+  v_end := public.wall_time_instant(public.game_today_for(v_a) + 1, '03:00',
+    (select timezone from public.hunters where user_id = v_a));
+  -- ...30 s before the rollover it is due with 30 s to live,
+  v_due := public.notifications_due_for(v_a, v_end - interval '30 seconds');
+  if not exists (select 1 from jsonb_array_elements(v_due) i
+                 where i ->> 'type' = 'final_hour' and (i ->> 'ttlSeconds')::integer = 30) then
+    raise exception 'F: final hour 30 s before the rollover must carry ttlSeconds = 30: %', v_due;
+  end if;
+  -- ...and 2 minutes after the rollover, still inside the grace, it is dropped.
+  v_due := public.notifications_due_for(v_a, v_end + interval '2 minutes');
+  if exists (select 1 from jsonb_array_elements(v_due) i where i ->> 'type' = 'final_hour') then
+    raise exception 'F: a final hour past the rollover must not be sent: %', v_due;
+  end if;
+
+  raise notice 'F. push TTL: until the rollover / the trial deadline, capped at % s; already past = not sent', v_cap;
   raise notice '-------------------------------';
   raise notice 'NOTIFICATIONS PASSED';
   raise notice '-------------------------------';

@@ -4,9 +4,23 @@
  * hunter never sees a raw exception.
  */
 import { GAME_CONFIG } from '../game/config';
+import N from './notification-copy.json';
 
 // Game numbers quoted in copy come from the config, never from literals here.
 const { penalty: P, safeZones: Z, gym: G } = GAME_CONFIG;
+
+/** Fills {name} placeholders in a notification template. */
+function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match);
+}
+
+/** 60 -> "1 hour", 120 -> "2 hours", 90 -> "90 minutes" (notification-copy.json units). */
+function duration(minutes: number): string {
+  if (minutes % 60 !== 0) return `${String(minutes)} ${N.units.minutes}`;
+  const hours = minutes / 60;
+  return `${String(hours)} ${hours === 1 ? N.units.hour : N.units.hours}`;
+}
+
 const hh = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
 export const systemCopy = {
@@ -197,34 +211,28 @@ export const systemCopy = {
     autoReversed: 'The System withdrew a quest.',
   },
   /** Phase 2.5 notifications (ADR-8): titles and bodies, System voice. */
+  /**
+   * Phase 2.5 notifications (ADR-8). The wording itself is in
+   * notification-copy.json, which send-push gets a copy of (npm run gen:sql).
+   */
   notifications: {
     penaltyWarning: {
-      title: '[WARNING]',
-      body: (hours: number) =>
-        `Daily quest incomplete. Penalty Zone in ${String(hours)} ${hours === 1 ? 'hour' : 'hours'}.`,
+      title: N.penaltyWarning.title,
+      body: (hours: number) => fill(N.penaltyWarning.body, { duration: duration(hours * 60) }),
     },
     finalHour: {
-      title: '[FINAL HOUR]',
-      body: (duration: string) => `${duration} until the Penalty Zone.`,
+      title: N.finalHour.title,
+      body: (durationText: string) => fill(N.finalHour.body, { duration: durationText }),
     },
     trialDeadline: {
-      title: '[TRIAL]',
+      title: N.trialDeadline.title,
       body: (hours: number, trial: string) =>
-        `${String(hours)} ${hours === 1 ? 'hour' : 'hours'} left: ${trial}.`,
+        fill(N.trialDeadline.body, { duration: duration(hours * 60), trial }),
     },
-    dailyQuest: {
-      title: '[DAILY QUEST]',
-      body: 'The daily quest has arrived.',
-    },
-    restOver: {
-      title: '[REST OVER]',
-      body: 'Next set.',
-    },
+    dailyQuest: { title: N.dailyQuest.title, body: N.dailyQuest.body },
+    restOver: { title: N.restOver.title, body: N.restOver.body },
     /** 60 -> "1 hour", 120 -> "2 hours", 90 -> "90 minutes". */
-    duration: (minutes: number) =>
-      minutes % 60 === 0
-        ? `${String(minutes / 60)} ${minutes === 60 ? 'hour' : 'hours'}`
-        : `${String(minutes)} minutes`,
+    duration,
   },
   gym: {
     startWorkout: 'Start workout',

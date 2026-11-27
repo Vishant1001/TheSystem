@@ -594,7 +594,9 @@ begin
     'select public.notification_prefs_json(''22222222-2222-2222-2222-222222222222''::uuid)',
     'select public.notification_default_prefs(''22222222-2222-2222-2222-222222222222''::uuid)',
     'select public.notifications_due_for(''22222222-2222-2222-2222-222222222222''::uuid, now())',
-    'select public.dispatch_due_notifications(now())'
+    'select public.dispatch_due_notifications(now())',
+    'select public.record_push_results(''{}''::uuid[], ''{}''::uuid[], ''{}''::uuid[])',
+    'select public.notification_ttl_seconds(''{}''::jsonb, ''{}''::jsonb, now())'
   ]
   loop
     v_blocked := false;

@@ -46,7 +46,7 @@ expected_config_keys(key) as (
 -- Objects created by the last migration; their presence means every migration
 -- before it ran too.
 latest_migration_functions(name) as (
-  values ('planned_notifications'), ('dispatch_due_notifications'), ('notifications_due_for')
+  values ('record_push_results')
 ),
 
 -- ---------------------------------------------------------------------------
@@ -216,7 +216,7 @@ checks(ord, check_name, passed, detail) as (
       'missing: ' || (select string_agg(name, ', ') from (
         select name from latest_migration_functions
         except select name from public_functions) l),
-      'Notification functions present (migration 20261128000300)')
+      'send-push support present (migration 20261129000100)')
 
   -- 12 ----------------------------------------------------------------------
   union all

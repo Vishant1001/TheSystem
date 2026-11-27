@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PlannedNotification } from '../game';
+import { GAME_CONFIG, PLANNED_NOTIFICATION_TYPES, type PlannedNotification } from '../game';
+import textVectors from './testdata/notification-text-vectors.json';
 import { notificationText, restOverText } from './notificationText';
 import { systemCopy } from './system';
 
@@ -10,6 +11,17 @@ const base: Omit<PlannedNotification, 'type'> = {
   hoursLeft: null,
   trialTitle: null,
 };
+
+describe('shared text vectors (also run by send-push under Deno)', () => {
+  it.each(textVectors.vectors)('$item.type', ({ item, expected }) => {
+    expect(GAME_CONFIG.notifications.finalHourMinutesBeforeRollover).toBe(
+      textVectors.finalHourMinutes,
+    );
+    const type = PLANNED_NOTIFICATION_TYPES.find((candidate) => candidate === item.type);
+    if (type === undefined) throw new Error(`unknown type ${item.type}`);
+    expect(notificationText({ ...base, ...item, type })).toEqual(expected);
+  });
+});
 
 describe('notification copy (brief 2.5 section 2)', () => {
   it('reads exactly like the brief', () => {

@@ -1,0 +1,32 @@
+{
+  "comment": "Shared by notificationText.test.ts (app) and send-push's tests (Deno, via the generated copy in supabase/functions/_shared/). finalHourMinutes is the config value the text uses.",
+  "finalHourMinutes": 60,
+  "vectors": [
+    {
+      "item": { "type": "penalty_warning", "hoursLeft": 4, "trialTitle": null },
+      "expected": {
+        "title": "[WARNING]",
+        "body": "Daily quest incomplete. Penalty Zone in 4 hours."
+      }
+    },
+    {
+      "item": { "type": "penalty_warning", "hoursLeft": 1, "trialTitle": null },
+      "expected": {
+        "title": "[WARNING]",
+        "body": "Daily quest incomplete. Penalty Zone in 1 hour."
+      }
+    },
+    {
+      "item": { "type": "final_hour", "hoursLeft": null, "trialTitle": null },
+      "expected": { "title": "[FINAL HOUR]", "body": "1 hour until the Penalty Zone." }
+    },
+    {
+      "item": { "type": "trial_deadline", "hoursLeft": 2, "trialTitle": "Survival circuit" },
+      "expected": { "title": "[TRIAL]", "body": "2 hours left: Survival circuit." }
+    },
+    {
+      "item": { "type": "daily_quest", "hoursLeft": null, "trialTitle": null },
+      "expected": { "title": "[DAILY QUEST]", "body": "The daily quest has arrived." }
+    }
+  ]
+}

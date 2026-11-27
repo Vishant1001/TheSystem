@@ -31,6 +31,7 @@ any database — applying is your call.
 | `20261128000100_game_config_v3.sql`           | **Generated.** Config v3: adds `notifications` (v2 frozen)                                      |
 | `20261128000200_notifications_schema.sql`     | pg_cron + pg_net, `notification_prefs`, `push_subscriptions`, `notification_log`, default prefs |
 | `20261128000300_notifications_functions.sql`  | The SQL planner twin, per-hunter facts, `dispatch_due_notifications`, 3 RPCs, the cron job      |
+| `20261129000100_send_push_support.sql`        | `record_push_results` for send-push (service role only)                                         |
 
 Never edit a generated config migration by hand. Change
 `src/game/game-config.json`, then run `npm run gen:sql`. The newest config
@@ -168,6 +169,51 @@ Pause it without touching any data:
 
 ```sql
 select cron.unschedule('dispatch-due-notifications');
+```
+
+### The send-push Edge Function (N3)
+
+`functions/send-push/` delivers the batch by Web Push with
+[`jsr:@negrel/webpush@0.5.0`](https://jsr.io/@negrel/webpush) (VAPID + RFC 8291
+encryption; pinned in `deno.json`, hashes in `deno.lock`). It checks the
+shared secret, loads the hunters' subscriptions with the service key, sends
+each notification to each of their browsers in System voice (wording from the
+generated `functions/_shared/notification-copy.json`), then records the
+outcome with `record_push_results`: success resets the failure count,
+404/410 deletes the subscription, anything else counts a failure. JWT
+verification is off for it (`config.toml`): the database is the caller.
+
+| Function secret   | Value                                                          |
+| ----------------- | -------------------------------------------------------------- |
+| `DISPATCH_SECRET` | Same value as the Vault secret `notifications_dispatch_secret` |
+| `VAPID_KEYS`      | `{"publicKey": JWK, "privateKey": JWK}`                        |
+| `VAPID_SUBJECT`   | Contact for the push services, e.g. `mailto:you@example.com`   |
+
+Locally, one command creates the function secrets (`functions/.env`,
+gitignored), the app's public key (`VITE_VAPID_PUBLIC_KEY` in `.env.local`)
+and the local Vault secrets; then restart the stack so the edge runtime reads
+them:
+
+```powershell
+npm run notifications:local
+```
+
+```powershell
+npx supabase stop
+```
+
+```powershell
+npx supabase start
+```
+
+Tests (Deno, pinned through npx, no global install):
+
+```powershell
+npm run test:functions
+```
+
+```powershell
+npm run check:functions
 ```
 
 Re-running `20261128000300_notifications_functions.sql`'s last statement

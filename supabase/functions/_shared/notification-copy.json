@@ -1,0 +1,29 @@
+{
+  "_generated": "GENERATED FILE - DO NOT EDIT BY HAND. Source: src/copy/notification-copy.json. Regenerate: npm run gen:sql",
+  "comment": "Notification wording (Phase 2.5). Read by src/copy/system.ts for the app and copied by `npm run gen:sql` to supabase/functions/_shared/ for send-push. {duration} is '1 hour', '4 hours' or '90 minutes'; {trial} is the trial quest's title.",
+  "penaltyWarning": {
+    "title": "[WARNING]",
+    "body": "Daily quest incomplete. Penalty Zone in {duration}."
+  },
+  "finalHour": {
+    "title": "[FINAL HOUR]",
+    "body": "{duration} until the Penalty Zone."
+  },
+  "trialDeadline": {
+    "title": "[TRIAL]",
+    "body": "{duration} left: {trial}."
+  },
+  "dailyQuest": {
+    "title": "[DAILY QUEST]",
+    "body": "The daily quest has arrived."
+  },
+  "restOver": {
+    "title": "[REST OVER]",
+    "body": "Next set."
+  },
+  "units": {
+    "hour": "hour",
+    "hours": "hours",
+    "minutes": "minutes"
+  }
+}

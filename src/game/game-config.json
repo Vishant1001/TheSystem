@@ -15,6 +15,7 @@
     "defaultMorningTime": "08:00",
     "planningWindowHours": 24,
     "dispatchGraceMinutes": 10,
+    "pushTtlMinutes": 60,
     "defaults": {
       "penaltyWarning": true,
       "finalHour": true,

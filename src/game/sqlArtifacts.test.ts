@@ -6,6 +6,10 @@ import configMigration from '../../supabase/migrations/20261128000100_game_confi
 import phase2ConfigMigration from '../../supabase/migrations/20261123000100_game_config_v2.sql?raw';
 import notificationParityTest from '../../supabase/tests/notification_parity.sql?raw';
 import notificationVectors from './testdata/notification-vectors.json';
+import notificationCopy from '../copy/notification-copy.json';
+import notificationTextVectors from '../copy/testdata/notification-text-vectors.json';
+import sharedCopy from '../../supabase/functions/_shared/notification-copy.json';
+import sharedTextVectors from '../../supabase/functions/_shared/notification-text-vectors.json';
 import phase1ConfigMigration from '../../supabase/migrations/20261122000300_game_config.sql?raw';
 import parityTest from '../../supabase/tests/game_date_parity.sql?raw';
 import scheduleParityTest from '../../supabase/tests/quest_schedule_parity.sql?raw';
@@ -232,5 +236,16 @@ describe('generated notification parity test (N2)', () => {
     for (const vector of notificationVectors.vectors) {
       expect(notificationParityTest).toContain(`-- ${vector.note}`);
     }
+  });
+});
+
+describe('generated send-push copies (N3)', () => {
+  it('the Edge Function gets exactly the app wording and text vectors', () => {
+    const strip = ({ _generated, ...rest }: { _generated: string } & Record<string, unknown>) => {
+      expect(_generated).toContain('GENERATED FILE - DO NOT EDIT BY HAND');
+      return rest;
+    };
+    expect(strip(sharedCopy)).toEqual(notificationCopy);
+    expect(strip(sharedTextVectors)).toEqual(notificationTextVectors);
   });
 });

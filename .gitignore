@@ -32,3 +32,6 @@ logs
 
 # local notes holding Supabase keys: never commit or upload
 SupabaseKeys.txt
+
+# CodeGraph local index
+.codegraph/

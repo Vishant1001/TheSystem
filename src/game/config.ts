@@ -87,6 +87,8 @@ const gameConfigSchema = z.object({
     planningWindowHours: positiveInt,
     /** Web Push: a notification missed by the dispatcher is still sent this late. */
     dispatchGraceMinutes: positiveInt,
+    /** Web Push TTL cap; never past the moment a notification stops being true. */
+    pushTtlMinutes: positiveInt,
     /** Every type is on until the hunter switches it off. */
     defaults: z.object({
       penaltyWarning: z.boolean(),

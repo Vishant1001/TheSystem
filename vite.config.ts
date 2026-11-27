@@ -99,6 +99,9 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,
           inlineWorkboxRuntime: true,
+          // Phase 2.5 (b3): push and notificationclick handlers, added to the
+          // generated worker without taking over its caching.
+          importScripts: ['push-handlers.js'],
           clientsClaim: true,
         },
         devOptions: {
