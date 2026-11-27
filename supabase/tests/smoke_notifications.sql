@@ -407,15 +407,40 @@ begin
 
   raise notice 'F. push TTL: until the rollover / the trial deadline, capped at % s; already past = not sent', v_cap;
 
-  -- G. The native app's planner input (N7): exactly the dispatcher's input,
+  -- G. The native app's planner input (N7 + review): the dispatcher's own
+  -- facts over the native horizon (72 h -> today and the next 3 game days),
   -- for the caller only, and refused to a caller without a hunter record.
+  -- The dispatcher still gets today and tomorrow.
   perform pg_temp.act_as('c1000000-0000-0000-0000-000000000002');
-  if public.notification_plan_input() is distinct from
-     public.notification_input_for('c1000000-0000-0000-0000-000000000002', now()) then
-    raise exception 'G: notification_plan_input differs from the dispatcher input';
+  if jsonb_array_length(public.notification_plan_input() -> 'days') <>
+       ceil((public.game_config_value('notifications') ->> 'nativeHorizonHours')::integer / 24.0)
+         ::integer + 1
+     or jsonb_array_length(public.notification_plan_input() -> 'days') <> 4 then
+    raise exception 'G: the app planner input must cover today and the next 3 game days: %',
+      public.notification_plan_input() -> 'days';
   end if;
-  if jsonb_array_length(public.notification_plan_input() -> 'days') <> 2 then
-    raise exception 'G: the planner input must cover today and tomorrow';
+  if jsonb_array_length(
+       public.notification_input_for('c1000000-0000-0000-0000-000000000002', now()) -> 'days') <> 2
+  then
+    raise exception 'G: the dispatcher input must stay today and tomorrow';
+  end if;
+  -- Same facts for the days both cover, same trial, same zone.
+  if jsonb_path_query_array(public.notification_plan_input(), '$.days[0 to 1]') is distinct from
+       public.notification_input_for('c1000000-0000-0000-0000-000000000002', now()) -> 'days'
+     or (public.notification_plan_input() - 'days') is distinct from
+       (public.notification_input_for('c1000000-0000-0000-0000-000000000002', now()) - 'days')
+  then
+    raise exception 'G: the app planner input differs from the dispatcher input';
+  end if;
+  -- A known safe day 2 days ahead is in the facts (the app plans nothing for it).
+  insert into public.safe_periods (user_id, kind, start_on, end_on)
+  values ('c1000000-0000-0000-0000-000000000002', 'travel',
+          (public.notification_plan_input() -> 'days' -> 2 ->> 'gameDate')::date,
+          (public.notification_plan_input() -> 'days' -> 2 ->> 'gameDate')::date);
+  if public.notification_plan_input() -> 'days' -> 2 ->> 'dayKind' <> 'safe'
+     or public.notification_plan_input() -> 'days' -> 3 ->> 'dayKind' = 'safe' then
+    raise exception 'G: a safe day 2 days ahead must be the only safe day: %',
+      public.notification_plan_input() -> 'days';
   end if;
   perform pg_temp.act_as('c1000000-0000-0000-0000-0000000000ff');
   begin
@@ -426,7 +451,7 @@ begin
       raise exception 'G: expected HUNTER_NOT_FOUND, got %', sqlerrm;
     end if;
   end;
-  raise notice 'G. app planner input: the dispatcher input for the caller, today and tomorrow';
+  raise notice 'G. app planner input: the dispatcher facts over today + 3 days (safe day ahead included); dispatcher still 2 days';
 
   raise notice '-------------------------------';
   raise notice 'NOTIFICATIONS PASSED';

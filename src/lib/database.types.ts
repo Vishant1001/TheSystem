@@ -1269,6 +1269,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      notification_input_days: {
+        Args: { p_at: string; p_days: number; p_user: string };
+        Returns: Json;
+      };
       notification_input_for: { Args: { p_at: string; p_user: string }; Returns: Json };
       notification_plan_input: { Args: Record<PropertyKey, never>; Returns: Json };
       notification_prefs_json: { Args: { p_user: string }; Returns: Json };

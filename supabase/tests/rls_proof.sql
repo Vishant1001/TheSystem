@@ -591,6 +591,7 @@ begin
     'select public.planned_notifications(''{}''::jsonb, ''{}''::jsonb, now())',
     'select public.notification_day_facts(''22222222-2222-2222-2222-222222222222''::uuid, current_date)',
     'select public.notification_input_for(''22222222-2222-2222-2222-222222222222''::uuid, now())',
+    'select public.notification_input_days(''22222222-2222-2222-2222-222222222222''::uuid, now(), 4)',
     'select public.notification_prefs_json(''22222222-2222-2222-2222-222222222222''::uuid)',
     'select public.notification_default_prefs(''22222222-2222-2222-2222-222222222222''::uuid)',
     'select public.notifications_due_for(''22222222-2222-2222-2222-222222222222''::uuid, now())',

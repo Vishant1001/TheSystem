@@ -47,7 +47,7 @@ expected_config_keys(key) as (
 -- Objects created by the last migration; their presence means every migration
 -- before it ran too.
 latest_migration_functions(name) as (
-  values ('notification_plan_input')
+  values ('notification_input_days')
 ),
 
 -- ---------------------------------------------------------------------------
@@ -218,7 +218,7 @@ checks(ord, check_name, passed, detail) as (
       'missing: ' || (select string_agg(name, ', ') from (
         select name from latest_migration_functions
         except select name from public_functions) l),
-      'notification plan input present (migration 20261130000100)')
+      'native horizon input present (migration 20261130000200)')
 
   -- 12 ----------------------------------------------------------------------
   union all

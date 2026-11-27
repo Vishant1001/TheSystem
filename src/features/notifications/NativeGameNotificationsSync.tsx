@@ -16,8 +16,11 @@ const REPLAN_INTERVAL_MS = 60 * 60 * 1000;
  * cancelled, what is new is scheduled. Without permission nothing is
  * scheduled (and schedule() is never called, so it never prompts).
  *
- * Known trade-off (step 0): the plan covers the next 24 h from the last time
- * the app ran; a phone that never opens the app gets nothing after that.
+ * Known trade-offs (step 0, N7 review): the plan covers the native horizon
+ * (72 h) from the last time the app ran; a phone that never opens the app gets
+ * nothing after that. And the plan is as fresh as that last run: quests
+ * completed on another device do not cancel this phone's alarms until the app
+ * here opens again.
  */
 export function NativeGameNotificationsSync() {
   const plan = useNotificationPlanInput();

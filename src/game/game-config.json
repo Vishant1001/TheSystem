@@ -14,6 +14,7 @@
     "trialWarningMinutes": 120,
     "defaultMorningTime": "08:00",
     "planningWindowHours": 24,
+    "nativeHorizonHours": 72,
     "dispatchGraceMinutes": 10,
     "pushTtlMinutes": 60,
     "defaults": {

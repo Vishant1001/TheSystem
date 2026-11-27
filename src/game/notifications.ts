@@ -6,8 +6,9 @@ import { gameDateAt } from './gameDate';
 /**
  * ADR-8: one planner, two schedulers. Given what a hunter's next game days
  * look like, the planner lists the game notifications due in the next
- * `planningWindowHours`. The native app schedules exactly this list as local
- * notifications; the server's SQL twin (N2) uses it to dispatch Web Push.
+ * `windowHours` (default `planningWindowHours`). The native app schedules
+ * exactly this list as local notifications, over its longer
+ * `nativeHorizonHours`; the server's SQL twin (N2) uses it to dispatch Web Push.
  * Parity vectors run the same cases through both.
  *
  * It returns facts, not copy: the type, when, which game day it belongs to,
@@ -109,9 +110,11 @@ export function plannedNotifications(
   prefs: NotificationPrefs,
   now: Date,
   config: GameConfig = GAME_CONFIG,
+  /** How far ahead to plan; input.days must cover it. */
+  windowHours: number = config.notifications.planningWindowHours,
 ): PlannedNotification[] {
   const settings = config.notifications;
-  const windowEnd = now.getTime() + settings.planningWindowHours * HOUR_MS;
+  const windowEnd = now.getTime() + windowHours * HOUR_MS;
   const planned: PlannedNotification[] = [];
   const add = (item: PlannedNotification) => {
     const at = item.fireAt.getTime();

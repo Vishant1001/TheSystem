@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { systemCopy } from '../../copy/system';
-import type { PlannerInput } from '../../game';
+import { GAME_CONFIG, plannedNotifications, type PlannerInput } from '../../game';
 import { parsePlannerInput } from '../../lib/queries/notificationPlan';
 import type { NotificationPrefs } from '../../lib/queries/notifications';
 import { gameNotificationId, gameNotifications } from './gameSchedule';
@@ -103,5 +103,95 @@ describe('N7: what the Android app schedules', () => {
     expect(parsed.trial?.deadline.toISOString()).toBe('2026-11-27T20:00:00.000Z');
     expect(parsePlannerInput({ ...parsed, trial: null }).trial).toBeNull();
     expect(() => parsePlannerInput({ timeZone: 'X' })).toThrow();
+  });
+});
+
+/**
+ * N7 review: the app plans 72 h ahead (notifications.nativeHorizonHours), from
+ * the server's facts for today and the next 3 game days.
+ */
+describe('N7 review: the 72 h native horizon', () => {
+  type Day = PlannerInput['days'][number];
+  const day = (gameDate: string, over: Partial<Day> = {}): Day => ({
+    gameDate,
+    mode: 'standard',
+    dayKind: 'normal',
+    coreTotal: 3,
+    coreRemaining: 3,
+    ...over,
+  });
+  const fourDays = (over: Record<string, Partial<Day>> = {}): PlannerInput => ({
+    timeZone: 'Europe/Berlin',
+    rulesFrom: '2026-11-01',
+    days: ['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'].map((date) =>
+      day(date, over[date]),
+    ),
+    trial: null,
+  });
+  const tenOClock = new Date('2026-11-27T09:00:00Z'); // 10:00 in Berlin
+  const plan = (planned: PlannerInput, at = tenOClock) =>
+    gameNotifications(planned, prefs, at).map((item) => `${item.title} ${item.at.toISOString()}`);
+  const { penaltyWarning, finalHour, dailyQuest } = systemCopy.notifications;
+
+  it('the config says 72 hours', () => {
+    expect(GAME_CONFIG.notifications.nativeHorizonHours).toBe(72);
+  });
+
+  it('a plan made at 10:00 holds the next three mornings and each day’s warning and final hour', () => {
+    expect(plan(fourDays())).toEqual([
+      `${penaltyWarning.title} 2026-11-27T22:00:00.000Z`, // today 23:00
+      `${finalHour.title} 2026-11-28T01:00:00.000Z`, // tonight 02:00
+      `${dailyQuest.title} 2026-11-28T07:00:00.000Z`, // morning 1
+      `${penaltyWarning.title} 2026-11-28T22:00:00.000Z`,
+      `${finalHour.title} 2026-11-29T01:00:00.000Z`,
+      `${dailyQuest.title} 2026-11-29T07:00:00.000Z`, // morning 2
+      `${penaltyWarning.title} 2026-11-29T22:00:00.000Z`,
+      `${finalHour.title} 2026-11-30T01:00:00.000Z`,
+      `${dailyQuest.title} 2026-11-30T07:00:00.000Z`, // morning 3
+      // 2026-11-30 23:00 is past the 72 h horizon (10:00 on the 30th).
+    ]);
+  });
+
+  it('a known safe day 2 days ahead is skipped: no morning, warning or final hour for it', () => {
+    const planned = plan(fourDays({ '2026-11-29': { dayKind: 'safe' } }));
+    expect(planned).toEqual([
+      `${penaltyWarning.title} 2026-11-27T22:00:00.000Z`,
+      `${finalHour.title} 2026-11-28T01:00:00.000Z`,
+      `${dailyQuest.title} 2026-11-28T07:00:00.000Z`,
+      `${penaltyWarning.title} 2026-11-28T22:00:00.000Z`,
+      `${finalHour.title} 2026-11-29T01:00:00.000Z`,
+      // nothing for the safe 29th
+      `${dailyQuest.title} 2026-11-30T07:00:00.000Z`,
+    ]);
+  });
+
+  it('a re-plan after today’s quests are done drops tonight’s alarms and keeps the future days’', () => {
+    const before = gameNotifications(fourDays(), prefs, tenOClock).map((item) => item.id);
+    const afterDone = gameNotifications(
+      fourDays({ '2026-11-27': { coreRemaining: 0 } }),
+      prefs,
+      new Date('2026-11-27T15:00:00Z'),
+    ).map((item) => item.id);
+    // Today's warning (…270) and final hour (…271) are gone; nothing else changed.
+    expect(before.filter((id) => !afterDone.includes(id))).toEqual([202611270, 202611271]);
+    expect(afterDone).toEqual([
+      202611283, // morning of the 28th
+      202611280,
+      202611281,
+      202611293,
+      202611290,
+      202611291,
+      202611303,
+    ]);
+    // The same ids as before, so the device replaces them in place.
+    expect(afterDone.every((id) => before.includes(id))).toBe(true);
+  });
+
+  it('the Web Push planner keeps its own 24 h window', () => {
+    const webPush = plannedNotifications(fourDays(), prefs, tenOClock);
+    expect(
+      webPush.every((item) => item.fireAt.getTime() <= tenOClock.getTime() + 24 * 3_600_000),
+    ).toBe(true);
+    expect(webPush).toHaveLength(3);
   });
 });

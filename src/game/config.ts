@@ -83,8 +83,14 @@ const gameConfigSchema = z.object({
     trialWarningMinutes: positiveInt,
     /** HH:MM local time of the daily quest arrival, unless the hunter picks one. */
     defaultMorningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-    /** How far ahead the planner looks. */
+    /** How far ahead the planner looks (the Web Push dispatcher, which plans live). */
     planningWindowHours: positiveInt,
+    /**
+     * How far ahead the Android app schedules (N7 review): it only plans while
+     * it runs, so it looks further. notification_plan_input() returns today
+     * plus the game days this horizon can reach.
+     */
+    nativeHorizonHours: positiveInt,
     /** Web Push: a notification missed by the dispatcher is still sent this late. */
     dispatchGraceMinutes: positiveInt,
     /** Web Push TTL cap; never past the moment a notification stops being true. */
@@ -243,6 +249,9 @@ export const GAME_CONFIG: GameConfig = gameConfigSchema
     );
     if (morningHour < config.dayRollover.startHour || morningHour >= earliestWarning) {
       ctx.addIssue({ code: 'custom', message: 'the default morning time is outside the game day' });
+    }
+    if (config.notifications.nativeHorizonHours < config.notifications.planningWindowHours) {
+      ctx.addIssue({ code: 'custom', message: 'the native horizon is shorter than the window' });
     }
     if (config.notifications.finalHourMinutesBeforeRollover >= 24 * 60) {
       ctx.addIssue({ code: 'custom', message: 'the final hour must fall inside the game day' });

@@ -1,6 +1,7 @@
 import { notificationText } from '../../copy/notificationText';
 import { systemCopy } from '../../copy/system';
 import {
+  GAME_CONFIG,
   PLANNED_NOTIFICATION_TYPES,
   plannedNotifications,
   type PlannedNotification,
@@ -11,7 +12,7 @@ import type { GameNotification } from '../../platform';
 
 /**
  * N7 (ADR-8): what the Android app schedules on the device: the TS planner's
- * list for the next window, with words from the copy file. Pure, so the
+ * list for its horizon (72 h), with words from the copy file. Pure, so the
  * rules are tested without a device (gameSchedule.test.ts).
  */
 
@@ -31,7 +32,10 @@ export function gameNotifications(
   prefs: NotificationPrefs,
   now: Date,
 ): GameNotification[] {
-  return plannedNotifications(input, prefs, now).map((item) => ({
+  // The app only plans while it runs, so it schedules its whole horizon
+  // (N7 review); the Web Push dispatcher keeps the short window and plans live.
+  const horizon = GAME_CONFIG.notifications.nativeHorizonHours;
+  return plannedNotifications(input, prefs, now, GAME_CONFIG, horizon).map((item) => ({
     id: gameNotificationId(item),
     at: item.fireAt,
     ...notificationText(item),
