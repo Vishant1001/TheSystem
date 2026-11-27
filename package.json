@@ -27,9 +27,14 @@
     "test:functions": "npx -y deno@2.9.6 test --allow-net=127.0.0.1 --config supabase/functions/send-push/deno.json supabase/functions",
     "check:functions": "npx -y deno@2.9.6 check --config supabase/functions/send-push/deno.json supabase/functions/send-push/index.ts",
     "notifications:local": "node scripts/notifications-local-setup.mjs",
-    "sim:days": "node scripts/local-sql.mjs supabase/dev/simulate_days.sql"
+    "sim:days": "node scripts/local-sql.mjs supabase/dev/simulate_days.sql",
+    "android:apk": "node scripts/android-apk.mjs",
+    "android:icons": "node scripts/android-icons.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/rajdhani": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",
@@ -41,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.0.0",

@@ -8,6 +8,7 @@ import { useDayClose } from '../features/report/useDayClose';
 import { useThisDevice } from '../lib/queries/notifications';
 import { BottomNav } from './BottomNav';
 import { ErrorBoundary } from './ErrorBoundary';
+import { isGatePath } from './gatePaths';
 import { SystemLoading } from './SystemStates';
 
 /** Mobile-first centered column with the System header and bottom nav. */
@@ -18,7 +19,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const settling = dayClose === 'idle' || dayClose === 'closing';
   // The gates offer no navigation besides Retry and Sign out (brief 3.5).
-  const onGate = pathname === '/report' || pathname === '/penalty';
+  const onGate = isGatePath(pathname);
   // Brief 4.6: the rest timer survives navigation, so it lives in the shell.
   const timerShowing = useRestTimer() !== null && !onGate;
   // N4: keep this browser's push subscription in sync (rotation, leftovers).

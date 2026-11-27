@@ -57,7 +57,7 @@ function RunningTimer({ timer }: { timer: RestTimer }) {
   }, [finished, now, timer.startedAt, timer.durationS]);
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 pb-2">
+    <div className="fixed inset-x-0 bottom-above-nav z-20 flex justify-center px-4 pb-2">
       <div
         className={`w-full max-w-md border bg-abyss/95 backdrop-blur ${
           finished ? 'border-system-glow shadow-system-glow' : 'border-system/40'

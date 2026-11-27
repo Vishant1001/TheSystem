@@ -35,3 +35,7 @@ SupabaseKeys.txt
 
 # CodeGraph local index
 .codegraph/
+
+# Android release keystores never enter the repo (Phase 2.5 hard rule).
+*.jks
+*.keystore

@@ -28,7 +28,11 @@ const copy = systemCopy.notificationSettings;
 /** The status line, and how to fix "Blocked" (brief 6). */
 export function DeviceStatusLine({ status }: { status: DeviceStatus }) {
   const fix =
-    status === 'denied' ? copy.fix.denied : status === 'unsupported' ? copy.fix.unsupported : null;
+    status === 'denied'
+      ? copy.fix.denied
+      : status === 'unsupported' && platform.kind === 'web'
+        ? copy.fix.unsupported
+        : null;
   return (
     <div className="flex flex-col gap-1">
       <p

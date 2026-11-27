@@ -86,4 +86,9 @@ export const webPlatform: Platform = {
       },
     },
   },
+  app: {
+    // Browsers handle their own back button.
+    onBackButton: () => () => undefined,
+    exit: () => undefined,
+  },
 };

@@ -5,15 +5,24 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 /**
- * A production build on Vercel must point at the hosted Supabase project.
- * .env.local points at the local stack, and if the Vercel environment
- * variables were ever missing the build would quietly ship a bundle wired to
- * 127.0.0.1 - which installs fine and then fails on every phone. Refuse it
- * instead. Local production builds (npm run build, npm run preview) are
+ * The Android app (N5) is built with `vite build --mode android` from its own
+ * gitignored .env.android.local, which overrides .env.local. It never
+ * registers the service worker (step 0: the APK gets local notifications,
+ * never Web Push).
+ */
+export const ANDROID_MODE = 'android';
+
+/**
+ * A production build on Vercel, and every Android build, must point at the
+ * hosted Supabase project. .env.local points at the local stack, and if the
+ * hosted values were ever missing the build would quietly ship a bundle wired
+ * to 127.0.0.1 - which installs fine and then fails on every phone. Refuse it
+ * instead. Local web production builds (npm run build, npm run preview) are
  * unaffected: VERCEL is only set on Vercel's builders.
  */
-function assertHostedSupabaseOnVercel(mode: string): void {
-  if (process.env.VERCEL !== '1' || mode !== 'production') return;
+function assertHostedSupabase(mode: string): void {
+  const onVercel = process.env.VERCEL === '1' && mode === 'production';
+  if (!onVercel && mode !== ANDROID_MODE) return;
 
   // Real environment variables win over .env files, exactly as in Vite itself.
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
@@ -29,10 +38,13 @@ function assertHostedSupabaseOnVercel(mode: string): void {
   }
 
   if (host === '' || local.includes(host) || key === '') {
+    const where = onVercel
+      ? 'Refusing a Vercel production build: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be ' +
+        'set in the Vercel project (Settings > Environment Variables)'
+      : 'Refusing an Android build: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in ' +
+        '.env.android.local (see docs/android.md)';
     throw new Error(
-      'Refusing a Vercel production build: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be ' +
-        'set in the Vercel project (Settings > Environment Variables) and point at the hosted ' +
-        `Supabase project. Got URL "${url || '(empty)'}".`,
+      `${where} and point at the hosted Supabase project. Got URL "${url || '(empty)'}".`,
     );
   }
 }
@@ -65,7 +77,7 @@ function localSupabaseProxy(mode: string) {
 }
 
 export default defineConfig(({ mode }) => {
-  assertHostedSupabaseOnVercel(mode);
+  assertHostedSupabase(mode);
 
   return {
     server: {
@@ -75,6 +87,8 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
+        // The APK never registers a service worker: no registerSW.js, no sw.js.
+        disable: mode === ANDROID_MODE,
         registerType: 'autoUpdate',
         injectRegister: 'auto',
         pwaAssets: { config: true },
@@ -111,7 +125,7 @@ export default defineConfig(({ mode }) => {
     ],
     test: {
       environment: 'node',
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
     },
   };
 });

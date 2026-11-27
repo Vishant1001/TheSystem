@@ -245,7 +245,7 @@ export const systemCopy = {
       allowedNotHere: 'Allowed, but this device is not receiving yet.',
       prompt: 'Not asked yet.',
       denied: 'Blocked by the browser.',
-      unsupported: 'This browser cannot receive notifications.',
+      unsupported: 'This device cannot receive notifications here.',
       notConfigured: 'Notifications are not set up on this server.',
     },
     fix: {

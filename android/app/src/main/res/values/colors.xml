@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's abyss background: splash, window and status bar area. -->
+    <color name="abyss">#05070D</color>
+</resources>

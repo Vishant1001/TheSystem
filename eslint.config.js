@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      // The Capacitor Android project (Gradle, Java, and a copy of dist/).
+      'android',
       'dev-dist',
       'coverage',
       'node_modules',

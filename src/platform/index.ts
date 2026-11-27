@@ -1,11 +1,13 @@
+import { Capacitor } from '@capacitor/core';
+import { nativePlatform } from './native';
 import { webPlatform } from './web';
 import type { Platform } from './types';
 
 /**
- * The one platform instance (ADR-12). N5 adds the native implementation here,
- * picked with Capacitor.isNativePlatform(); until then every build is web.
+ * The one platform instance (ADR-12), chosen once at load: the Android app
+ * (Capacitor) or the browser. Feature code imports this, never Capacitor.
  */
-export const platform: Platform = webPlatform;
+export const platform: Platform = Capacitor.isNativePlatform() ? nativePlatform : webPlatform;
 
 export type {
   BrowserSubscription,

@@ -45,4 +45,13 @@ export interface Platform {
     serverKey: string | null;
     browser: PushBrowser;
   };
+  app: {
+    /**
+     * The Android back button. Registering a handler replaces the system's
+     * default (go back, or close the app). Returns the unregister function.
+     * The web has no such button: nothing is ever called there.
+     */
+    onBackButton: (handler: (canGoBack: boolean) => void) => () => void;
+    exit: () => void;
+  };
 }

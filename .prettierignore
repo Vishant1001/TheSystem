@@ -16,3 +16,6 @@ phase-2_5-notifications-prompt.md
 
 # Generated copies for the send-push Edge Function (npm run gen:sql)
 supabase/functions/_shared/*.json
+
+# The Capacitor Android project: Gradle/Java/XML and a copy of dist/
+android
