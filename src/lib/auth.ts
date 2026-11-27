@@ -1,3 +1,4 @@
+import { releaseHereOnSignOut } from '../features/notifications/thisDevice';
 import { supabase } from './supabase';
 import type { Credentials } from './schemas';
 
@@ -17,7 +18,13 @@ export async function signUp({ email, password }: Credentials): Promise<SignUpRe
   return { needsConfirmation: data.session === null };
 }
 
+/**
+ * Every sign-out goes through here (settings and the gates). This browser's
+ * push subscription is released first, while the session can still delete
+ * its row: the next hunter on this browser never gets the last one's pushes.
+ */
 export async function signOut(): Promise<void> {
+  await releaseHereOnSignOut();
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }

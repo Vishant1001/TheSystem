@@ -129,6 +129,10 @@ export function SettingsScreen() {
         {systemCopy.safeZones.open}
       </SystemLink>
 
+      <SystemLink to="/settings/notifications" className="w-full">
+        {systemCopy.notificationSettings.open}
+      </SystemLink>
+
       <div className="flex justify-center gap-3 pb-2">
         <SystemButton
           tone="ghost"

@@ -41,3 +41,17 @@ self.addEventListener('notificationclick', (event) => {
     }),
   );
 });
+
+// The browser replaced the subscription (rotation or expiry). Subscribe again
+// with the same options; the app registers the new endpoint on its next start
+// (N4, syncThisDevice), and the old one is pruned by send-push on its 410.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const options = event.oldSubscription && event.oldSubscription.options;
+  if (!options || !options.applicationServerKey) return;
+  event.waitUntil(
+    self.registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: options.applicationServerKey,
+    }),
+  );
+});

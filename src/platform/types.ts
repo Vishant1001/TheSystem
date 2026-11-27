@@ -1,0 +1,48 @@
+/**
+ * ADR-12: the platform layer. Feature code talks to this interface only; the
+ * web implementation lives in ./web.ts, and the native (Capacitor) one joins
+ * it in N5, chosen once in ./index.ts. Nothing outside src/platform/ may touch
+ * the Notification, PushManager or Capacitor APIs directly.
+ */
+
+/** What the system says about notifications for this app on this device. */
+export type PermissionStatus = 'granted' | 'denied' | 'prompt' | 'unsupported';
+
+/**
+ * Whether this device can hold a Web Push subscription at all:
+ * - unsupported: the browser has no Push API (e.g. iPhone Safari outside the
+ *   home screen app), or this is the native app (local notifications only);
+ * - not-configured: the build has no VAPID public key.
+ */
+export type PushAvailability = 'available' | 'unsupported' | 'not-configured';
+
+/** A browser push subscription, reduced to what the app needs. */
+export interface BrowserSubscription {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  /** The application server key it was made with (base64url), if known. */
+  serverKey: string | null;
+  unsubscribe: () => Promise<boolean>;
+}
+
+/** The browser side of Web Push: the service worker's push manager. */
+export interface PushBrowser {
+  current: () => Promise<BrowserSubscription | null>;
+  subscribe: (serverKey: string) => Promise<BrowserSubscription>;
+}
+
+export interface Platform {
+  kind: 'web' | 'native';
+  notifications: {
+    permission: () => PermissionStatus;
+    /** Shows the system prompt. Only ever called after the explanation. */
+    requestPermission: () => Promise<PermissionStatus>;
+  };
+  push: {
+    availability: () => PushAvailability;
+    /** The VAPID public key (base64url), or null when not configured. */
+    serverKey: string | null;
+    browser: PushBrowser;
+  };
+}

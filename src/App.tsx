@@ -19,6 +19,7 @@ import { PenaltyScreen } from './features/penalty/PenaltyScreen';
 import { QuestFormScreen } from './features/quests/QuestFormScreen';
 import { QuestsScreen } from './features/quests/QuestsScreen';
 import { ReportScreen } from './features/report/ReportScreen';
+import { NotificationsScreen } from './features/notifications/NotificationsScreen';
 import { SafeZonesScreen } from './features/settings/SafeZonesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatusScreen } from './features/status/StatusScreen';
@@ -70,6 +71,7 @@ export function App() {
                   <Route path="bosses/:bossId/edit" element={<BossFormScreen mode="edit" />} />
                   <Route path="settings" element={<SettingsScreen />} />
                   <Route path="settings/safe-zones" element={<SafeZonesScreen />} />
+                  <Route path="settings/notifications" element={<NotificationsScreen />} />
                 </Route>
               </Route>
             </Route>

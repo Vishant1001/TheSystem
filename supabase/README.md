@@ -206,6 +206,19 @@ npx supabase stop
 npx supabase start
 ```
 
+To try it in desktop Chrome (N4): `npm run dev` has no service worker, so
+build and serve the production bundle, sign in, open Settings → Notifications
+and switch "Receive on this device" on. Notifications fire at their planned
+times; the dispatcher runs every minute.
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run preview
+```
+
 Tests (Deno, pinned through npx, no global install):
 
 ```powershell
