@@ -33,6 +33,7 @@ object RestTimerController {
     const val ACTION_EXTEND = "com.thesystem.app.resttimer.EXTEND"
     const val ACTION_SKIP = "com.thesystem.app.resttimer.SKIP"
     const val ACTION_OVER = "com.thesystem.app.resttimer.OVER"
+    const val ACTION_DISMISSED = "com.thesystem.app.resttimer.DISMISSED"
     const val EXTRA_ROUTE = "com.thesystem.app.ROUTE"
     /** The logger: where a rest notification opens the app. */
     const val LOGGER_ROUTE = "/log/workout"
@@ -48,16 +49,27 @@ object RestTimerController {
 
     fun current(context: Context): RestTimerState? = RestTimerStore.read(context)
 
-    /** From the app: start a rest, or update it after the in-app -/+ buttons. */
+    /**
+     * From the app: start a rest, or update it after the in-app -/+ buttons.
+     * The app also re-sends its timer whenever it starts; a countdown the
+     * hunter swiped away stays hidden then (RestTimerState.resolveShow).
+     */
     fun show(context: Context, state: RestTimerState) {
-        val previous = RestTimerStore.read(context)
-        val now = System.currentTimeMillis()
-        if (!state.isRunningAt(now)) return
-        // Skipped from the shade: the app may not have heard yet, so never revive it.
-        // (A rest that ended may run again: the in-app +15 s can extend it past now.)
-        if (previous != null && previous.id == state.id && previous.status == RestTimerState.Status.SKIPPED) return
-        RestTimerStore.write(context, state)
-        post(context, state)
+        val decision = RestTimerState.resolveShow(RestTimerStore.read(context), state, System.currentTimeMillis()) ?: return
+        RestTimerStore.write(context, decision.state)
+        scheduleAlarm(context, decision.state.endsAt)
+        if (decision.postCountdown) postCountdown(context, decision.state)
+    }
+
+    /**
+     * The countdown was swiped away (its deleteIntent). The rest and its
+     * alarm go on; nothing re-posts the countdown until the app changes the
+     * timer. Swipes after the end (the countdown times out) change nothing.
+     */
+    fun dismissed(context: Context) {
+        val state = RestTimerStore.read(context) ?: return
+        val next = state.dismissedAt(System.currentTimeMillis()) ?: return
+        save(context, next)
     }
 
     /** From the app: the timer was stopped or cleared there. */
@@ -104,14 +116,17 @@ object RestTimerController {
         val now = System.currentTimeMillis()
         val restored = state.afterReboot(now)
         RestTimerStore.write(context, restored)
-        if (restored.isRunningAt(now)) post(context, restored)
+        if (!restored.isRunningAt(now)) return
+        scheduleAlarm(context, restored.endsAt)
+        if (!restored.dismissed) postCountdown(context, restored)
     }
 
     private fun update(context: Context, change: (RestTimerState) -> RestTimerState?) {
         val state = RestTimerStore.read(context) ?: return
         val next = change(state) ?: return
         save(context, next)
-        post(context, next)
+        scheduleAlarm(context, next.endsAt)
+        postCountdown(context, next)
     }
 
     private fun save(context: Context, state: RestTimerState) {
@@ -119,8 +134,7 @@ object RestTimerController {
         listener?.invoke(state)
     }
 
-    private fun post(context: Context, state: RestTimerState) {
-        scheduleAlarm(context, state.endsAt)
+    private fun postCountdown(context: Context, state: RestTimerState) {
         if (!canNotify(context)) return
         ensureChannels(context, state.texts)
         val now = System.currentTimeMillis()
@@ -137,6 +151,8 @@ object RestTimerController {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setTimeoutAfter(state.endsAt - now + TIMEOUT_GRACE_MS)
             .setContentIntent(openApp(context))
+            // Swiping it away (Android 14+) is recorded, not undone: see dismissed().
+            .setDeleteIntent(broadcast(context, ACTION_DISMISSED))
             .addAction(0, state.texts.plusLabel, broadcast(context, ACTION_EXTEND))
             .addAction(0, state.texts.skipLabel, broadcast(context, ACTION_SKIP))
             .build()

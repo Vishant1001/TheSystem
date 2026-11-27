@@ -22,6 +22,7 @@ internal object RestTimerStore {
                 maxEndsAt = json.getLong("maxEndsAt"),
                 stepSeconds = json.getInt("stepSeconds"),
                 status = RestTimerState.Status.valueOf(json.getString("status")),
+                dismissed = json.optBoolean("dismissed", false),
                 texts = RestTimerState.Texts(
                     title = texts.getString("title"),
                     plusLabel = texts.getString("plusLabel"),
@@ -58,6 +59,7 @@ internal object RestTimerStore {
             .put("maxEndsAt", state.maxEndsAt)
             .put("stepSeconds", state.stepSeconds)
             .put("status", state.status.name)
+            .put("dismissed", state.dismissed)
             .put("texts", texts)
         prefs.putString(KEY, json.toString()).apply()
     }
