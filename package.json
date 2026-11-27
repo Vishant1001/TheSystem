@@ -29,12 +29,14 @@
     "notifications:local": "node scripts/notifications-local-setup.mjs",
     "sim:days": "node scripts/local-sql.mjs supabase/dev/simulate_days.sql",
     "android:apk": "node scripts/android-apk.mjs",
-    "android:icons": "node scripts/android-icons.mjs"
+    "android:icons": "node scripts/android-icons.mjs",
+    "android:emulator": "node scripts/android-emulator.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
+    "@capacitor/local-notifications": "8.3.1",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/rajdhani": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",

@@ -73,8 +73,8 @@ function deps(): PushLifecycleDeps | null {
 const OFF: ThisDevice = { receiving: false };
 
 /** Can this device hold a subscription right now (supported, configured, allowed)? */
-export function canReceiveHere(): boolean {
-  return deps() !== null && platform.notifications.permission() === 'granted';
+export async function canReceiveHere(): Promise<boolean> {
+  return deps() !== null && (await platform.notifications.permission()) === 'granted';
 }
 
 export async function enableHere(userId: string): Promise<ThisDevice> {
@@ -85,7 +85,7 @@ export async function enableHere(userId: string): Promise<ThisDevice> {
 
 export async function syncHere(userId: string): Promise<ThisDevice> {
   const wired = deps();
-  if (wired === null || !canReceiveHere()) return OFF;
+  if (wired === null || !(await canReceiveHere())) return OFF;
   return syncThisDevice(wired, userId);
 }
 

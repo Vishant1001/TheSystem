@@ -12,6 +12,8 @@ export interface RestTimer {
   durationS: number;
   /** The finish vibration already fired. */
   notified: boolean;
+  /** The exercise of the set that started it: the notification's title (N6). */
+  exercise: string | null;
 }
 
 export const REST_TIMER_STORAGE_KEY = 'system.restTimer.v1';
@@ -41,7 +43,9 @@ export function parseRestTimer(raw: string | null): RestTimer | null {
       typeof value.durationS === 'number'
     ) {
       const notified = 'notified' in value && value.notified === true;
-      return { startedAt: value.startedAt, durationS: value.durationS, notified };
+      const exercise =
+        'exercise' in value && typeof value.exercise === 'string' ? value.exercise : null;
+      return { startedAt: value.startedAt, durationS: value.durationS, notified, exercise };
     }
   } catch {
     // Unreadable: no timer.
@@ -80,17 +84,22 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** The current timer, outside React (the native sync). */
+export function readRestTimer(): RestTimer | null {
+  return snapshot();
+}
+
 export function useRestTimer(): RestTimer | null {
   return useSyncExternalStore(subscribe, snapshot, () => null);
 }
 
-export function startRestTimer(nowMs: number, seconds: number): void {
-  write({ startedAt: nowMs, durationS: clampRestSeconds(seconds), notified: false });
+export function startRestTimer(nowMs: number, seconds: number, exercise: string | null): void {
+  write({ startedAt: nowMs, durationS: clampRestSeconds(seconds), notified: false, exercise });
 }
 
 /** Starts the timer from this instant (called from event handlers). */
-export function startRestTimerNow(seconds: number): void {
-  startRestTimer(Date.now(), seconds);
+export function startRestTimerNow(seconds: number, exercise: string | null): void {
+  startRestTimer(Date.now(), seconds, exercise);
 }
 
 /** The +/- buttons: one configured step either way, within the limits. */
@@ -107,4 +116,16 @@ export function markRestTimerNotified(): void {
 
 export function stopRestTimer(): void {
   write(null);
+}
+
+/**
+ * N6: the notification bar's +15 s / Skip changed the timer (or the app
+ * reopened after they did). Only the timer they belong to is touched.
+ */
+export function applyNativeRestChange(
+  change: { startedAt: number } & ({ kind: 'stop' } | { kind: 'duration'; durationS: number }),
+): void {
+  const timer = snapshot();
+  if (timer === null || timer.startedAt !== change.startedAt) return;
+  write(change.kind === 'stop' ? null : { ...timer, durationS: change.durationS });
 }

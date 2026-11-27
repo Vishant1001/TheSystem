@@ -1,8 +1,8 @@
 /**
  * ADR-12: the platform layer. Feature code talks to this interface only; the
- * web implementation lives in ./web.ts, and the native (Capacitor) one joins
- * it in N5, chosen once in ./index.ts. Nothing outside src/platform/ may touch
- * the Notification, PushManager or Capacitor APIs directly.
+ * web implementation lives in ./web.ts and the native (Capacitor) one in
+ * ./native.ts, chosen once in ./index.ts. Nothing outside src/platform/ may
+ * touch the Notification, PushManager or Capacitor APIs directly.
  */
 
 /** What the system says about notifications for this app on this device. */
@@ -32,10 +32,38 @@ export interface PushBrowser {
   subscribe: (serverKey: string) => Promise<BrowserSubscription>;
 }
 
+/** The rest timer in the notification bar (N6, native only). */
+export interface NativeRestTimerRequest {
+  /** The in-app timer's start instant: identifies this rest. */
+  id: number;
+  endsAt: number;
+  /** The longest the rest may run (max rest seconds), as an instant. */
+  maxEndsAt: number;
+  stepSeconds: number;
+  texts: {
+    title: string;
+    plusLabel: string;
+    skipLabel: string;
+    overTitle: string;
+    overBody: string;
+    ongoingChannel: string;
+    overChannel: string;
+  };
+}
+
+/** What the native side holds: changed by the shade's +15 s / Skip and the alarm. */
+export interface NativeRestTimerState {
+  id: number;
+  endsAt: number;
+  status: 'running' | 'over' | 'skipped';
+}
+
 export interface Platform {
   kind: 'web' | 'native';
   notifications: {
-    permission: () => PermissionStatus;
+    /** How notifications reach this device: Web Push, or scheduled locally. */
+    delivery: 'web-push' | 'local';
+    permission: () => Promise<PermissionStatus>;
     /** Shows the system prompt. Only ever called after the explanation. */
     requestPermission: () => Promise<PermissionStatus>;
   };
@@ -45,6 +73,14 @@ export interface Platform {
     serverKey: string | null;
     browser: PushBrowser;
   };
+  restTimer: {
+    /** Post or update the countdown and its exact rest-over alarm. */
+    show: (request: NativeRestTimerRequest) => Promise<void>;
+    clear: () => Promise<void>;
+    current: () => Promise<NativeRestTimerState | null>;
+    /** The shade or the alarm changed the timer while the app runs. */
+    onChange: (handler: (state: NativeRestTimerState | null) => void) => () => void;
+  };
   app: {
     /**
      * The Android back button. Registering a handler replaces the system's
@@ -53,5 +89,7 @@ export interface Platform {
      */
     onBackButton: (handler: (canGoBack: boolean) => void) => () => void;
     exit: () => void;
+    /** A tapped notification asked to open this route (also when it launched the app). */
+    onRoute: (handler: (route: string) => void) => () => void;
   };
 }

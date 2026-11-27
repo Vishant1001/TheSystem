@@ -135,7 +135,10 @@ function Logger({ userId, day, timeZone }: { userId: string; day: string; timeZo
     setInvalidKey(null);
     setDraft(next);
     if (logged.setType === 'working') {
-      startRestTimerNow(restSetting.data ?? GAME_CONFIG.gym.restTimer.defaultSeconds);
+      startRestTimerNow(
+        restSetting.data ?? GAME_CONFIG.gym.restTimer.defaultSeconds,
+        exercise.name,
+      );
     }
   }
 

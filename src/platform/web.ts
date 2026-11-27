@@ -56,7 +56,8 @@ function toBrowserSubscription(subscription: PushSubscription): BrowserSubscript
 export const webPlatform: Platform = {
   kind: 'web',
   notifications: {
-    permission,
+    delivery: 'web-push',
+    permission: () => Promise.resolve(permission()),
     requestPermission: async () => {
       if (permission() === 'unsupported') return 'unsupported';
       await Notification.requestPermission();
@@ -86,9 +87,18 @@ export const webPlatform: Platform = {
       },
     },
   },
+  // The PWA's rest timer is the in-app bar only (Web Push carries game
+  // notifications); NativeRestTimerSync is mounted in the native app only.
+  restTimer: {
+    show: () => Promise.resolve(),
+    clear: () => Promise.resolve(),
+    current: () => Promise.resolve(null),
+    onChange: () => () => undefined,
+  },
   app: {
-    // Browsers handle their own back button.
+    // Browsers handle their own back button; push-handlers.js opens routes.
     onBackButton: () => () => undefined,
     exit: () => undefined,
+    onRoute: () => () => undefined,
   },
 };

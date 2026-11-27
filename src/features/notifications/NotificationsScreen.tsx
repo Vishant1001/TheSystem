@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { SystemButton } from '../../components/SystemButton';
 import { SystemLink } from '../../components/SystemLink';
@@ -11,6 +12,8 @@ import {
   useThisDeviceSwitch,
 } from '../../lib/mutations/notifications';
 import {
+  notificationPermissionKey,
+  useNotificationPermission,
   useNotificationPrefs,
   usePushDevices,
   useThisDevice,
@@ -29,7 +32,9 @@ const copy = systemCopy.notificationSettings;
 export function DeviceStatusLine({ status }: { status: DeviceStatus }) {
   const fix =
     status === 'denied'
-      ? copy.fix.denied
+      ? platform.kind === 'native'
+        ? copy.fix.deniedApp
+        : copy.fix.denied
       : status === 'unsupported' && platform.kind === 'web'
         ? copy.fix.unsupported
         : null;
@@ -39,7 +44,9 @@ export function DeviceStatusLine({ status }: { status: DeviceStatus }) {
         className={`text-sm ${status === 'receiving' ? 'text-system-glow' : status === 'denied' ? 'text-penalty-text' : 'text-hunter'}`}
         role="status"
       >
-        {copy.status[status]}
+        {status === 'denied' && platform.kind === 'native'
+          ? copy.status.deniedApp
+          : copy.status[status]}
       </p>
       {fix !== null && <p className="text-xs text-steel">{fix}</p>}
     </div>
@@ -60,29 +67,35 @@ export function NotificationsScreen() {
   const deviceSwitch = useThisDeviceSwitch(userId ?? '');
   const thisEndpoint = thisDevice.data?.receiving === true ? thisDevice.data.endpoint : null;
   const removeDevice = useRemovePushDevice(thisEndpoint);
-  // Re-read after the system prompt, which happens outside React.
-  const [permission, setPermission] = useState(platform.notifications.permission);
+  const queryClient = useQueryClient();
+  const permission = useNotificationPermission();
   const [explaining, setExplaining] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (prefs.isPending || devices.isPending) return <SystemLoading />;
-  if (prefs.isError || devices.isError) {
+  if (prefs.isPending || devices.isPending || permission.isPending) return <SystemLoading />;
+  if (prefs.isError || devices.isError || permission.isError) {
     return (
       <SystemErrorPanel
-        message={systemMessage(prefs.error ?? devices.error, systemCopy.errors.load)}
+        message={systemMessage(
+          prefs.error ?? devices.error ?? permission.error,
+          systemCopy.errors.load,
+        )}
         onRetry={() => {
           void prefs.refetch();
           void devices.refetch();
+          void permission.refetch();
         }}
       />
     );
   }
 
-  const status = deviceStatus(
-    platform.push.availability(),
-    permission,
-    thisDevice.data?.receiving === true,
-  );
+  const delivery = platform.notifications.delivery;
+  const status = deviceStatus({
+    delivery,
+    availability: platform.push.availability(),
+    permission: permission.data,
+    receiving: thisDevice.data?.receiving === true,
+  });
   const fail = (cause: unknown) => {
     setError(systemMessage(cause));
   };
@@ -120,7 +133,7 @@ export function NotificationsScreen() {
         </p>
         <DeviceStatusLine status={status} />
         <div className="flex justify-center pt-3">
-          {status === 'receiving' ? (
+          {status === 'receiving' && delivery === 'web-push' ? (
             <SystemButton
               tone="ghost"
               disabled={deviceSwitch.isPending}
@@ -182,8 +195,8 @@ export function NotificationsScreen() {
       <ConfirmDialog
         open={explaining !== null}
         title={copy.explainTitle}
-        body={copy.explainBody}
-        detail={copy.explainDetail}
+        body={delivery === 'local' ? copy.explainBodyApp : copy.explainBody}
+        detail={delivery === 'local' ? copy.explainDetailApp : copy.explainDetail}
         confirmLabel={copy.explainConfirm}
         cancelLabel={copy.explainCancel}
         onCancel={() => {
@@ -193,8 +206,9 @@ export function NotificationsScreen() {
           const then = explaining;
           setExplaining(null);
           void platform.notifications.requestPermission().then((result) => {
-            setPermission(result);
-            if (result === 'granted') subscribeHere();
+            queryClient.setQueryData(notificationPermissionKey, result);
+            // A browser also needs its push subscription; the app needs nothing more.
+            if (result === 'granted' && delivery === 'web-push') subscribeHere();
             then?.();
           });
         }}

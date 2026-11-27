@@ -24,6 +24,17 @@
 
         </activity>
 
+        <!-- N6 rest timer: the shade's +15 s / Skip, the rest-over alarm (not exported),
+             and boot / app update, after which alarms must be set again. -->
+        <receiver
+            android:name=".resttimer.RestTimerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -38,4 +49,14 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- N6 (step 0): notifications, asked at runtime on Android 13+ only after the
+         in-app explanation; an exact rest-over alarm (USE_EXACT_ALARM from Android 13,
+         SCHEDULE_EXACT_ALARM before it); restore the rest timer after a reboot. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

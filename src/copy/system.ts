@@ -245,6 +245,7 @@ export const systemCopy = {
       allowedNotHere: 'Allowed, but this device is not receiving yet.',
       prompt: 'Not asked yet.',
       denied: 'Blocked by the browser.',
+      deniedApp: 'Blocked by the phone.',
       unsupported: 'This device cannot receive notifications here.',
       notConfigured: 'Notifications are not set up on this server.',
     },
@@ -252,6 +253,8 @@ export const systemCopy = {
       denied:
         'To allow them: open the site settings (the icon left of the address), set Notifications to Allow, then return here.',
       unsupported: 'On iPhone, add THE SYSTEM to the Home Screen and open it from there.',
+      deniedApp:
+        'To allow them: open Android Settings → Apps → THE SYSTEM → Notifications, switch them on, then return here.',
     },
     enableHere: 'Receive on this device',
     disableHere: 'Stop on this device',
@@ -261,6 +264,12 @@ export const systemCopy = {
       'The System will warn you before the Penalty Zone, at the final hour, before a trial deadline, and when the daily quest arrives.',
     explainDetail:
       'Your browser will ask for permission next. You can change each type here at any time.',
+    explainBodyApp:
+      'The System will show your rest countdown in the notification bar and alert you when rest is over. It will warn you before the Penalty Zone, at the final hour, before a trial deadline, and when the daily quest arrives.',
+    explainDetailApp:
+      'Android will ask for permission next. You can change each type here at any time.',
+    /** Android notification channels (Settings → Apps → THE SYSTEM → Notifications). */
+    channels: { restTimer: 'Rest timer', restOver: 'Rest over' },
     explainConfirm: 'Continue',
     explainCancel: 'Not now',
     typesTitle: 'WHAT THE SYSTEM SENDS',
@@ -376,6 +385,10 @@ export const systemCopy = {
     restMinus: `-${String(G.restTimer.stepSeconds)} s`,
     restPlus: `+${String(G.restTimer.stepSeconds)} s`,
     restStop: 'Stop rest timer',
+    /** The rest countdown in the Android notification bar (N6). */
+    restNotificationTitle: (exercise: string | null) =>
+      exercise === null ? 'Rest' : `Rest · ${exercise}`,
+    restSkip: 'Skip',
     restSetting: 'Rest timer',
     restSettingHint: 'Starts after every working set.',
     restSaved: 'Rest timer updated.',

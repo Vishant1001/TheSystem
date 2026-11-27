@@ -11,6 +11,8 @@ export const platform: Platform = Capacitor.isNativePlatform() ? nativePlatform 
 
 export type {
   BrowserSubscription,
+  NativeRestTimerRequest,
+  NativeRestTimerState,
   PermissionStatus,
   Platform,
   PushAvailability,

@@ -5,12 +5,28 @@ import type { PermissionStatus, PushAvailability } from '../../platform';
 export type DeviceStatus =
   'receiving' | 'allowedNotHere' | 'prompt' | 'denied' | 'unsupported' | 'notConfigured';
 
-export function deviceStatus(
-  availability: PushAvailability,
-  permission: PermissionStatus,
-  receiving: boolean,
-): DeviceStatus {
-  if (availability === 'unsupported' || permission === 'unsupported') return 'unsupported';
+export interface DeviceFacts {
+  /** Web Push (browser) or notifications scheduled on the device (the Android app). */
+  delivery: 'web-push' | 'local';
+  availability: PushAvailability;
+  permission: PermissionStatus;
+  /** Web Push only: this browser holds a registered subscription. */
+  receiving: boolean;
+}
+
+export function deviceStatus({
+  delivery,
+  availability,
+  permission,
+  receiving,
+}: DeviceFacts): DeviceStatus {
+  if (permission === 'unsupported') return 'unsupported';
+  // The Android app needs no subscription: allowed means it receives.
+  if (delivery === 'local') {
+    if (permission === 'granted') return 'receiving';
+    return permission === 'denied' ? 'denied' : 'prompt';
+  }
+  if (availability === 'unsupported') return 'unsupported';
   if (availability === 'not-configured') return 'notConfigured';
   if (permission === 'denied') return 'denied';
   if (permission === 'prompt') return 'prompt';

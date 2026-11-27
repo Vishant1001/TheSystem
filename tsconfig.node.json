@@ -14,5 +14,10 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["vite.config.ts", "pwa-assets.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "pwa-assets.config.ts",
+    "capacitor.config.ts",
+    "scripts/build-targets.ts"
+  ]
 }

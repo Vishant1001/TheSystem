@@ -3,50 +3,24 @@ import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { ANDROID_EMULATOR_MODE, isAndroidMode, supabaseUrlForBuild } from './scripts/build-targets';
 
 /**
- * The Android app (N5) is built with `vite build --mode android` from its own
- * gitignored .env.android.local, which overrides .env.local. It never
- * registers the service worker (step 0: the APK gets local notifications,
- * never Web Push).
+ * Which Supabase project this build may reach (scripts/build-targets.ts):
+ * hosted only for Vercel production and `--mode android` (from the gitignored
+ * .env.android.local, which overrides .env.local); the local stack, as seen
+ * from the emulator at 10.0.2.2, for `--mode android-emulator`; unchanged for
+ * everything else. Real environment variables win over .env files, exactly
+ * as in Vite itself.
  */
-export const ANDROID_MODE = 'android';
-
-/**
- * A production build on Vercel, and every Android build, must point at the
- * hosted Supabase project. .env.local points at the local stack, and if the
- * hosted values were ever missing the build would quietly ship a bundle wired
- * to 127.0.0.1 - which installs fine and then fails on every phone. Refuse it
- * instead. Local web production builds (npm run build, npm run preview) are
- * unaffected: VERCEL is only set on Vercel's builders.
- */
-function assertHostedSupabase(mode: string): void {
-  const onVercel = process.env.VERCEL === '1' && mode === 'production';
-  if (!onVercel && mode !== ANDROID_MODE) return;
-
-  // Real environment variables win over .env files, exactly as in Vite itself.
+function supabaseUrlFor(mode: string): string {
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
-  const url = env.VITE_SUPABASE_URL ?? '';
-  const key = env.VITE_SUPABASE_ANON_KEY ?? '';
-
-  const local = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'];
-  let host: string;
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    host = '';
-  }
-
-  if (host === '' || local.includes(host) || key === '') {
-    const where = onVercel
-      ? 'Refusing a Vercel production build: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be ' +
-        'set in the Vercel project (Settings > Environment Variables)'
-      : 'Refusing an Android build: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set in ' +
-        '.env.android.local (see docs/android.md)';
-    throw new Error(
-      `${where} and point at the hosted Supabase project. Got URL "${url || '(empty)'}".`,
-    );
-  }
+  return supabaseUrlForBuild({
+    mode,
+    url: env.VITE_SUPABASE_URL ?? '',
+    anonKey: env.VITE_SUPABASE_ANON_KEY ?? '',
+    onVercel: process.env.VERCEL === '1',
+  });
 }
 
 /**
@@ -77,9 +51,15 @@ function localSupabaseProxy(mode: string) {
 }
 
 export default defineConfig(({ mode }) => {
-  assertHostedSupabase(mode);
+  // Throws for a release build aimed at the local stack (and vice versa).
+  const supabaseUrl = supabaseUrlFor(mode);
 
   return {
+    // Only the emulator build rewrites the URL (127.0.0.1 -> 10.0.2.2).
+    define:
+      mode === ANDROID_EMULATOR_MODE
+        ? { 'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl) }
+        : {},
     server: {
       proxy: localSupabaseProxy(mode),
     },
@@ -88,7 +68,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         // The APK never registers a service worker: no registerSW.js, no sw.js.
-        disable: mode === ANDROID_MODE,
+        disable: isAndroidMode(mode),
         registerType: 'autoUpdate',
         injectRegister: 'auto',
         pwaAssets: { config: true },

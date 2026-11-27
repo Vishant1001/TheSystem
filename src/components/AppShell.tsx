@@ -5,7 +5,9 @@ import { useRestTimer } from '../features/gym/restTimerStore';
 import { LevelUpWatcher } from '../features/status/LevelUpModal';
 import { useAuth } from '../features/auth/authContext';
 import { useDayClose } from '../features/report/useDayClose';
+import { NativeRestTimerSync } from '../features/gym/NativeRestTimerSync';
 import { useThisDevice } from '../lib/queries/notifications';
+import { platform } from '../platform';
 import { BottomNav } from './BottomNav';
 import { ErrorBoundary } from './ErrorBoundary';
 import { isGatePath } from './gatePaths';
@@ -47,6 +49,8 @@ export function AppShell() {
         )}
       </main>
       <LevelUpWatcher />
+      {/* N6: the rest timer in the Android notification bar. */}
+      {platform.kind === 'native' && <NativeRestTimerSync />}
       {timerShowing && <RestTimerBar />}
       {!onGate && <BottomNav />}
     </div>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the logo's double chevron, white on transparent (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,4.5L4,12.5l1.9,1.9L12,8.3l6.1,6.1L20,12.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,11.5L6,17.5l1.6,1.6L12,14.7l4.4,4.4L18,17.5z" />
+</vector>

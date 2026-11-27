@@ -24,6 +24,7 @@ import { SafeZonesScreen } from './features/settings/SafeZonesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { StatusScreen } from './features/status/StatusScreen';
 import { NativeBackButton } from './features/system/NativeBackButton';
+import { NativeRouteHandler } from './features/system/NativeRouteHandler';
 import { NotFoundScreen } from './features/system/NotFoundScreen';
 
 /**
@@ -38,6 +39,7 @@ export function App() {
   return (
     <BrowserRouter>
       <NativeBackButton />
+      <NativeRouteHandler />
       <Routes>
         <Route element={<RequireNoSession />}>
           <Route element={<PlainShell />}>

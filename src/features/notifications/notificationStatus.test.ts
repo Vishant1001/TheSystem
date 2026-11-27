@@ -5,15 +5,31 @@ import { base64urlToBytes, bytesToBase64url } from '../../platform/base64url';
 import { deviceLabel } from './deviceLabel';
 import { deviceStatus, morningBounds, receiveStep } from './notificationStatus';
 
+type Availability = 'available' | 'unsupported' | 'not-configured';
+type Permission = 'granted' | 'denied' | 'prompt' | 'unsupported';
+const web = (availability: Availability, permission: Permission, receiving: boolean) =>
+  deviceStatus({ delivery: 'web-push', availability, permission, receiving });
+// The Android app: no Web Push (availability is always "unsupported" there).
+const app = (permission: Permission) =>
+  deviceStatus({ delivery: 'local', availability: 'unsupported', permission, receiving: false });
+
 describe('status line', () => {
-  it('maps availability, permission and subscription to one status', () => {
-    expect(deviceStatus('available', 'granted', true)).toBe('receiving');
-    expect(deviceStatus('available', 'granted', false)).toBe('allowedNotHere');
-    expect(deviceStatus('available', 'prompt', false)).toBe('prompt');
-    expect(deviceStatus('available', 'denied', false)).toBe('denied');
-    expect(deviceStatus('unsupported', 'prompt', false)).toBe('unsupported');
-    expect(deviceStatus('available', 'unsupported', false)).toBe('unsupported');
-    expect(deviceStatus('not-configured', 'granted', false)).toBe('notConfigured');
+  it('browser: maps availability, permission and subscription to one status', () => {
+    expect(web('available', 'granted', true)).toBe('receiving');
+    expect(web('available', 'granted', false)).toBe('allowedNotHere');
+    expect(web('available', 'prompt', false)).toBe('prompt');
+    expect(web('available', 'denied', false)).toBe('denied');
+    expect(web('unsupported', 'prompt', false)).toBe('unsupported');
+    expect(web('available', 'unsupported', false)).toBe('unsupported');
+    expect(web('not-configured', 'granted', false)).toBe('notConfigured');
+  });
+
+  it('Android app: allowed means receiving (local notifications, no subscription)', () => {
+    expect(app('granted')).toBe('receiving');
+    expect(app('prompt')).toBe('prompt');
+    expect(app('denied')).toBe('denied');
+    expect(receiveStep(app('prompt'))).toBe('explainThenAsk');
+    expect(systemCopy.notificationSettings.fix.deniedApp).toContain('Android Settings');
   });
 
   it('has a line for every status, and a fix for blocked and unsupported', () => {

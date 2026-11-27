@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { syncHere } from '../../features/notifications/thisDevice';
 import { GAME_CONFIG } from '../../game';
+import { platform } from '../../platform';
 import { supabase } from '../supabase';
 
 /** Every notifications query lives under this key. */
 export const notificationsKey = ['notifications'] as const;
 export const notificationPrefsKey = [...notificationsKey, 'prefs'] as const;
 export const pushDevicesKey = [...notificationsKey, 'devices'] as const;
+export const notificationPermissionKey = [...notificationsKey, 'permission'] as const;
 export const thisDeviceKey = (userId: string) =>
   [...notificationsKey, 'this-device', userId] as const;
 
@@ -90,5 +92,18 @@ export function useThisDevice(userId: string | null) {
     enabled: userId !== null,
     staleTime: Infinity,
     retry: false,
+  });
+}
+
+/**
+ * The system's notification permission for this app on this device. Re-read
+ * whenever the app comes back to the front (it may have been changed in the
+ * system settings); set directly after the in-app prompt.
+ */
+export function useNotificationPermission() {
+  return useQuery({
+    queryKey: notificationPermissionKey,
+    queryFn: () => platform.notifications.permission(),
+    refetchOnWindowFocus: 'always',
   });
 }
