@@ -10,6 +10,7 @@ export const notificationsKey = ['notifications'] as const;
 export const notificationPrefsKey = [...notificationsKey, 'prefs'] as const;
 export const pushDevicesKey = [...notificationsKey, 'devices'] as const;
 export const notificationPermissionKey = [...notificationsKey, 'permission'] as const;
+export const reliabilityKey = [...notificationsKey, 'reliability'] as const;
 export const thisDeviceKey = (userId: string) =>
   [...notificationsKey, 'this-device', userId] as const;
 
@@ -104,6 +105,18 @@ export function useNotificationPermission() {
   return useQuery({
     queryKey: notificationPermissionKey,
     queryFn: () => platform.notifications.permission(),
+    refetchOnWindowFocus: 'always',
+  });
+}
+
+/**
+ * N8: what Android allows the app (exact alarms, battery). Re-read whenever
+ * the app returns to the front, i.e. after a visit to Android's settings.
+ */
+export function useReliability() {
+  return useQuery({
+    queryKey: reliabilityKey,
+    queryFn: () => platform.reliability.status(),
     refetchOnWindowFocus: 'always',
   });
 }

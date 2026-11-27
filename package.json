@@ -30,7 +30,8 @@
     "sim:days": "node scripts/local-sql.mjs supabase/dev/simulate_days.sql",
     "android:apk": "node scripts/android-apk.mjs",
     "android:icons": "node scripts/android-icons.mjs",
-    "android:emulator": "node scripts/android-emulator.mjs"
+    "android:emulator": "node scripts/android-emulator.mjs",
+    "notifications:hosted-keys": "node scripts/notifications-hosted-keys.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

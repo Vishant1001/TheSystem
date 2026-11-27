@@ -70,6 +70,18 @@ export interface NativeRestTimerState {
   status: 'running' | 'over' | 'skipped';
 }
 
+/** What Android currently allows the app (N8, Settings -> Notifications -> Reliability). */
+export interface ReliabilityStatus {
+  notifications: boolean;
+  /** Alarms may fire at their exact time. */
+  exactAlarms: boolean;
+  /** Battery optimisation is off for the app (Android: "Unrestricted"). */
+  batteryUnrestricted: boolean;
+}
+
+/** The Android settings screen that fixes one of them. */
+export type ReliabilityTarget = 'notifications' | 'exactAlarms' | 'battery';
+
 export interface Platform {
   kind: 'web' | 'native';
   notifications: {
@@ -99,6 +111,11 @@ export interface Platform {
     current: () => Promise<NativeRestTimerState | null>;
     /** The shade or the alarm changed the timer while the app runs. */
     onChange: (handler: (state: NativeRestTimerState | null) => void) => () => void;
+  };
+  reliability: {
+    /** Null where it does not apply (the web). */
+    status: () => Promise<ReliabilityStatus | null>;
+    open: (target: ReliabilityTarget) => Promise<void>;
   };
   app: {
     /**

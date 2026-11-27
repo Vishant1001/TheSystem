@@ -117,22 +117,29 @@ gym history, including a custom "Squat" to try **Merge into…** on.
 
 ## 2. Scripts
 
-| Script                    | What it does                                                      |
-| ------------------------- | ----------------------------------------------------------------- |
-| `npm run dev`             | Vite dev server on http://localhost:5173                          |
-| `npm run dev:lan`         | The same, reachable from your phone on home WiFi (see 1.1)        |
-| `npm run build`           | Type-check both TS projects, then build to `dist/`                |
-| `npm run preview`         | Serve the built app with its service worker on port 4173          |
-| `npm run typecheck`       | `tsc` over `src/` and over the build config files                 |
-| `npm run lint`            | ESLint, type-aware on `src/`                                      |
-| `npm run format`          | Prettier write (`format:check` to verify only)                    |
-| `npm test`                | Vitest: engine, parity, schemas, Vercel config                    |
-| `npm run gen:sql`         | Regenerate the SQL generated from `src/game/*.json`               |
-| `npm run db:verify`       | Every SQL parity, RLS and smoke suite against the **local** stack |
-| `npm run db:verify:clock` | The RLS proof and smoke suites at all 24 local hours of the day   |
-| `npm run db:sql -- f`     | Run one SQL file against the local stack                          |
-| `npm run sim:days`        | Dev only: wind your local hunter back to create days to close     |
-| `npm run icons`           | Regenerate PWA icons from `public/logo.svg`                       |
+| Script                                          | What it does                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------- |
+| `npm run dev`                                   | Vite dev server on http://localhost:5173                              |
+| `npm run dev:lan`                               | The same, reachable from your phone on home WiFi (see 1.1)            |
+| `npm run build`                                 | Type-check both TS projects, then build to `dist/`                    |
+| `npm run preview`                               | Serve the built app with its service worker on port 4173              |
+| `npm run typecheck`                             | `tsc` over `src/` and over the build config files                     |
+| `npm run lint`                                  | ESLint, type-aware on `src/`                                          |
+| `npm run format`                                | Prettier write (`format:check` to verify only)                        |
+| `npm test`                                      | Vitest: engine, parity, schemas, Vercel config                        |
+| `npm run gen:sql`                               | Regenerate the SQL generated from `src/game/*.json`                   |
+| `npm run db:verify`                             | Every SQL parity, RLS and smoke suite against the **local** stack     |
+| `npm run db:verify:clock`                       | The RLS proof and smoke suites at all 24 local hours of the day       |
+| `npm run db:sql -- f`                           | Run one SQL file against the local stack                              |
+| `npm run sim:days`                              | Dev only: wind your local hunter back to create days to close         |
+| `npm run icons`                                 | Regenerate PWA icons from `public/logo.svg`                           |
+| `npm run test:functions`                        | Deno tests of the `send-push` Edge Function (Deno via npx)            |
+| `npm run check:functions`                       | Deno type-check of the Edge Function                                  |
+| `npm run notifications:local`                   | Local Web Push: VAPID keys, dispatch secret, local Vault (gitignored) |
+| `npm run notifications:hosted-keys -- <folder>` | Go-live: hosted push secrets into a folder outside the repo           |
+| `npm run android:apk`                           | Signed release APK against the hosted project (docs/android.md)       |
+| `npm run android:emulator`                      | Debug build against the local stack, onto a running emulator          |
+| `npm run android:icons`                         | Regenerate the Android launcher icons from `public/logo.svg`          |
 
 The `db:*` and `sim:*` scripts pipe SQL into the local stack's own database container. They
 have no connection URL, so they cannot reach the hosted project.
@@ -299,6 +306,37 @@ In desktop Chrome:
 Open it from the home-screen icon. It runs full-screen with no browser bar. Sign in inside the
 installed app — on iOS it keeps its own storage, separate from Safari. New deploys install
 themselves; if the app looks stale, close it fully and reopen once.
+
+### 5.1 The Android app (Phase 2.5)
+
+The Android app is the same web app wrapped by Capacitor, with the rest timer in the
+notification bar and game notifications scheduled on the phone. It is built on your PC and
+installed by hand (no Play Store). One-time setup, building and installing:
+[docs/android.md](docs/android.md).
+
+**Updating it.** The APK carries its own copy of the app, so a Vercel deploy does not change
+it. After pulling new code, build and install again; Android keeps the app's data and your
+sign-in, as long as the APK is signed with the same key:
+
+```powershell
+npm run android:apk
+```
+
+Then copy `android\app\build\outputs\apk\release\app-release.apk` to the phone and open it
+(docs/android.md, steps 5 and 6).
+
+### 5.2 Notifications (Phase 2.5)
+
+- **PWA (the PC, or a device without the Android app):** Settings → Notifications →
+  _Receive on this device_. Game notifications arrive by Web Push from the server (a
+  database job every minute and the `send-push` Edge Function; `supabase/README.md`).
+- **One source per device:** on the Android phone only the app delivers notifications;
+  leave them off in the phone's PWA, or each one arrives twice.
+- **Android app:** the same screen; notifications are scheduled on the phone itself, three
+  days ahead, and re-planned whenever the app runs. Its _Reliability_ card shows whether
+  Android lets alarms fire on time.
+- Going live with them: [docs/notifications-go-live.md](docs/notifications-go-live.md), as
+  Part B of [docs/final-acceptance.md](docs/final-acceptance.md).
 
 ## 6. Manual test on your phone (hosted, Phase 1 + 2)
 

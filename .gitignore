@@ -39,3 +39,6 @@ SupabaseKeys.txt
 # Android release keystores never enter the repo (Phase 2.5 hard rule).
 *.jks
 *.keystore
+
+# graphify knowledge graph output (local)
+graphify-out/

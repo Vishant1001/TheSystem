@@ -219,6 +219,11 @@ npm run build
 npm run preview
 ```
 
+Hosted (go-live, you run it): `npm run notifications:hosted-keys -- "<folder
+outside the repo>"` writes the three function secrets to one file there and
+prints only the public key; `docs/notifications-go-live.md` has every step
+(secrets, deploy, the two Vault secrets, hosted check 17).
+
 Tests (Deno, pinned through npx, no global install):
 
 ```powershell

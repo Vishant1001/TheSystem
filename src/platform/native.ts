@@ -3,6 +3,8 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type {
   GameNotification,
+  ReliabilityStatus,
+  ReliabilityTarget,
   NativeRestTimerRequest,
   NativeRestTimerState,
   PermissionStatus,
@@ -30,6 +32,13 @@ interface RestTimerPlugin {
 }
 
 const RestTimer = registerPlugin<RestTimerPlugin>('RestTimer');
+
+interface ReliabilityPlugin {
+  status: () => Promise<ReliabilityStatus>;
+  open: (options: { target: ReliabilityTarget }) => Promise<void>;
+}
+
+const Reliability = registerPlugin<ReliabilityPlugin>('Reliability');
 
 /** Android: "prompt-with-rationale" still means "ask", after the explanation. */
 function toStatus(display: string): PermissionStatus {
@@ -112,6 +121,10 @@ export const nativePlatform: Platform = {
           handler(event.timer);
         }),
       ),
+  },
+  reliability: {
+    status: () => Reliability.status(),
+    open: (target) => Reliability.open({ target }),
   },
   app: {
     onBackButton: (handler) =>

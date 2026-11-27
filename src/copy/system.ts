@@ -270,6 +270,26 @@ export const systemCopy = {
       'Android will ask for permission next. You can change each type here at any time.',
     /** Android notification channels (Settings → Apps → THE SYSTEM → Notifications). */
     channels: { restTimer: 'Rest timer', restOver: 'Rest over', game: 'Game notifications' },
+    /** Android app only (N8): many phones delay or kill alarms otherwise. */
+    reliability: {
+      title: 'RELIABILITY',
+      intro:
+        'Many phones delay or stop alarms to save battery. These settings keep the System on time.',
+      exactAlarms: {
+        label: 'Exact alarms',
+        ok: 'Allowed',
+        bad: 'Not allowed',
+        why: 'Rest over and the warnings fire on time only with exact alarms.',
+        action: 'Open alarm settings',
+      },
+      battery: {
+        label: 'Battery',
+        ok: 'Unrestricted',
+        bad: 'Optimised',
+        why: 'An optimised app can be put to sleep, and its alarms with it. In the app settings, set Battery to Unrestricted.',
+        action: 'Open app settings',
+      },
+    },
     explainConfirm: 'Continue',
     explainCancel: 'Not now',
     typesTitle: 'WHAT THE SYSTEM SENDS',
@@ -673,6 +693,7 @@ export const systemCopy = {
     INVALID_SUBSCRIPTION: 'This browser gave an invalid subscription. Try again.',
     SUBSCRIPTION_NOT_FOUND: 'That device is no longer subscribed.',
     PUSH_UNAVAILABLE: 'Notifications are not available in this window. Reload and try again.',
+    SETTINGS_UNAVAILABLE: 'The System could not open that settings screen on this phone.',
     INVALID_REST_TIMER: `The rest timer runs ${String(G.restTimer.minSeconds)} to ${String(G.restTimer.maxSeconds)} seconds.`,
   } as Record<string, string>,
   /** Supabase Auth failures, which arrive as messages rather than tokens. */

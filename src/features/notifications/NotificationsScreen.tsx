@@ -16,6 +16,7 @@ import {
   useNotificationPermission,
   useNotificationPrefs,
   usePushDevices,
+  useReliability,
   useThisDevice,
   type NotificationPrefs,
 } from '../../lib/queries/notifications';
@@ -24,6 +25,7 @@ import { platform } from '../../platform';
 import { useAuth } from '../auth/authContext';
 import { NotificationTypes, type NotificationTypeKey } from './NotificationTypes';
 import { PushDeviceList } from './PushDeviceList';
+import { ReliabilityCard } from './ReliabilityCard';
 import { deviceStatus, receiveStep, type DeviceStatus } from './notificationStatus';
 
 const copy = systemCopy.notificationSettings;
@@ -69,6 +71,9 @@ export function NotificationsScreen() {
   const removeDevice = useRemovePushDevice(thisEndpoint);
   const queryClient = useQueryClient();
   const permission = useNotificationPermission();
+  // N8: Android only; null on the web, so the card never shows there.
+  const reliability = useReliability();
+  const [reliabilityError, setReliabilityError] = useState<string | null>(null);
   const [explaining, setExplaining] = useState<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -175,6 +180,19 @@ export function NotificationsScreen() {
           save({ ...prefs.data, morningTime });
         }}
       />
+
+      {reliability.data !== null && reliability.data !== undefined && (
+        <ReliabilityCard
+          status={reliability.data}
+          error={reliabilityError}
+          onOpen={(target) => {
+            setReliabilityError(null);
+            platform.reliability.open(target).catch((cause: unknown) => {
+              setReliabilityError(systemMessage(cause));
+            });
+          }}
+        />
+      )}
 
       {platform.kind === 'web' && (
         <PushDeviceList

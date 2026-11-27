@@ -152,9 +152,31 @@ Alternative with USB debugging on (Developer options): from the project folder
 
 ## What the app does differently from the PWA
 
-- No service worker and no Web Push. Notifications on the phone are local
-  notifications, scheduled by the app (N6/N7). Until then, Settings →
-  Notifications shows "This device cannot receive notifications here."
+- No service worker and no Web Push. Notifications are local: switch them on
+  in Settings → Notifications (the app explains first, then Android asks).
+- Rest timer in the notification bar: a silent countdown titled with the
+  exercise, with **+15 s** and **Skip**; when it ends, "[REST OVER] Next set."
+  with sound and vibration, even with the screen locked or the app swiped
+  away. Swiping the countdown away does not cancel the alert.
+- Game notifications (warning, final hour, trial deadline, daily quest) are
+  scheduled on the phone for the next 72 hours and re-planned whenever the app
+  runs. Two consequences: a phone that never opens the app gets nothing after
+  three days, and something done on another device (quests completed on the
+  PC) only reaches this phone's plan the next time the app opens here.
+- No duplicates by design: on the Android phone only this app delivers
+  notifications. Web Push is for other devices (the PC's browser). Never
+  switch notifications on in the phone's PWA; if it was ever subscribed there,
+  each game notification arrives twice until you remove it: PWA → Settings →
+  Notifications → Stop on this device (or Remove that device from another
+  device's list).
+- Settings → Notifications → **Reliability** shows whether Android allows
+  exact alarms and whether battery optimisation is off for the app, with a
+  button into the right Android settings. Set Battery to **Unrestricted**;
+  some phone makers add their own "sleeping apps" or "auto-start" lists.
+  "Force stop" in Android's settings cancels the app's alarms until it is
+  opened again (Android's design).
+- While you type, the bottom navigation and the rest bar hide, so the keyboard
+  never pushes them over the form.
 - The Android back button goes back through the app, closes the app from its
   first screen, and does nothing on the Report and Penalty gates.
 - Edge to edge: the abyss background runs behind the status and navigation

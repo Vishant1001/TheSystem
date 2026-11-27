@@ -96,6 +96,11 @@ export const webPlatform: Platform = {
     current: () => Promise.resolve(null),
     onChange: () => () => undefined,
   },
+  // Android-only: browsers have no alarm or battery settings for a site.
+  reliability: {
+    status: () => Promise.resolve(null),
+    open: () => Promise.resolve(),
+  },
   app: {
     // Browsers handle their own back button; push-handlers.js opens routes.
     onBackButton: () => () => undefined,

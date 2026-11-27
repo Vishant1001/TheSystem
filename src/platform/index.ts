@@ -18,4 +18,6 @@ export type {
   Platform,
   PushAvailability,
   PushBrowser,
+  ReliabilityStatus,
+  ReliabilityTarget,
 } from './types';
