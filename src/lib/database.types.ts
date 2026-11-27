@@ -1270,7 +1270,12 @@ export type Database = {
         };
       };
       notification_input_for: { Args: { p_at: string; p_user: string }; Returns: Json };
+      notification_plan_input: { Args: Record<PropertyKey, never>; Returns: Json };
       notification_prefs_json: { Args: { p_user: string }; Returns: Json };
+      notification_ttl_seconds: {
+        Args: { p_input: Json; p_item: Json; p_now: string };
+        Returns: number;
+      };
       notifications_due_for: { Args: { p_now: string; p_user: string }; Returns: Json };
       onboard_hunter: {
         Args: {
@@ -1383,6 +1388,10 @@ export type Database = {
       };
       quest_xp_for: { Args: { p_difficulty: string }; Returns: number };
       rebase_pr_baselines: { Args: { p_exercise_id: string; p_user: string }; Returns: number };
+      record_push_results: {
+        Args: { p_failed: string[]; p_gone: string[]; p_succeeded: string[] };
+        Returns: undefined;
+      };
       redeem_penalty: { Args: { p_penalty_id: string }; Returns: Json };
       register_push_subscription: {
         Args: { p_auth: string; p_device_label?: string; p_endpoint: string; p_p256dh: string };

@@ -8,6 +8,22 @@ vi.mock('../features/notifications/thisDevice', () => ({
     return Promise.resolve();
   },
 }));
+vi.mock('../platform', () => ({
+  platform: {
+    notifications: {
+      scheduleGame: (items: unknown[]) => {
+        calls.push(`cancel game notifications (${String(items.length)} kept)`);
+        return Promise.resolve();
+      },
+    },
+    restTimer: {
+      clear: () => {
+        calls.push('clear rest timer');
+        return Promise.resolve();
+      },
+    },
+  },
+}));
 vi.mock('./supabase', () => ({
   supabase: {
     auth: {
@@ -26,8 +42,13 @@ describe('sign-out (N2 approval)', () => {
     calls.length = 0;
   });
 
-  it("releases this browser's push subscription before the session ends", async () => {
+  it("releases this device's notifications before the session ends", async () => {
     await signOut();
-    expect(calls).toEqual(['release push subscription', 'end session']);
+    expect(calls).toEqual([
+      'release push subscription',
+      'cancel game notifications (0 kept)',
+      'clear rest timer',
+      'end session',
+    ]);
   });
 });

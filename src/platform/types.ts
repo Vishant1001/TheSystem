@@ -51,6 +51,18 @@ export interface NativeRestTimerRequest {
   };
 }
 
+/** A game notification scheduled on the device (N7, native only). */
+export interface GameNotification {
+  /** Stable per type and game day, so re-planning replaces instead of duplicating. */
+  id: number;
+  at: Date;
+  title: string;
+  body: string;
+  route: string;
+  /** The Android channel's name (Settings -> Apps -> THE SYSTEM -> Notifications). */
+  channelName: string;
+}
+
 /** What the native side holds: changed by the shade's +15 s / Skip and the alarm. */
 export interface NativeRestTimerState {
   id: number;
@@ -66,6 +78,13 @@ export interface Platform {
     permission: () => Promise<PermissionStatus>;
     /** Shows the system prompt. Only ever called after the explanation. */
     requestPermission: () => Promise<PermissionStatus>;
+    /**
+     * N7: make the device's scheduled game notifications exactly this list
+     * (new ones added, changed ones replaced, the rest cancelled). Call only
+     * with permission granted, or with [] to cancel all. The web does nothing:
+     * the server sends Web Push there.
+     */
+    scheduleGame: (items: readonly GameNotification[]) => Promise<void>;
   };
   push: {
     availability: () => PushAvailability;

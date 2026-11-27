@@ -406,6 +406,28 @@ begin
   end if;
 
   raise notice 'F. push TTL: until the rollover / the trial deadline, capped at % s; already past = not sent', v_cap;
+
+  -- G. The native app's planner input (N7): exactly the dispatcher's input,
+  -- for the caller only, and refused to a caller without a hunter record.
+  perform pg_temp.act_as('c1000000-0000-0000-0000-000000000002');
+  if public.notification_plan_input() is distinct from
+     public.notification_input_for('c1000000-0000-0000-0000-000000000002', now()) then
+    raise exception 'G: notification_plan_input differs from the dispatcher input';
+  end if;
+  if jsonb_array_length(public.notification_plan_input() -> 'days') <> 2 then
+    raise exception 'G: the planner input must cover today and tomorrow';
+  end if;
+  perform pg_temp.act_as('c1000000-0000-0000-0000-0000000000ff');
+  begin
+    perform public.notification_plan_input();
+    raise exception 'G: a caller without a hunter record got a planner input';
+  exception when others then
+    if sqlerrm <> 'HUNTER_NOT_FOUND' then
+      raise exception 'G: expected HUNTER_NOT_FOUND, got %', sqlerrm;
+    end if;
+  end;
+  raise notice 'G. app planner input: the dispatcher input for the caller, today and tomorrow';
+
   raise notice '-------------------------------';
   raise notice 'NOTIFICATIONS PASSED';
   raise notice '-------------------------------';

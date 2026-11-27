@@ -658,6 +658,15 @@ begin
     raise exception 'game_today returned null for an authenticated hunter';
   end if;
 
+  -- N7: the planner input describes B only (B's time zone, B's days).
+  if public.notification_plan_input()::text like '%' || v_user_a::text || '%' then
+    raise exception 'RLS LEAK: notification_plan_input for B mentions hunter A';
+  end if;
+  if public.notification_plan_input() ->> 'timeZone' is distinct from
+     (select timezone from public.hunters where user_id = v_user_b) then
+    raise exception 'SECURITY FAILURE: notification_plan_input did not describe the caller';
+  end if;
+
   raise notice 'definer read RPCs: pinned to the caller, B sees only B';
 end;
 $$;
@@ -707,7 +716,8 @@ begin
     'select public.exercise_summaries()',
     'select public.set_notification_prefs(true, true, true, true, true, ''08:00'')',
     'select public.register_push_subscription(''https://push.example.test/x'', ''k'', ''a'')',
-    'select public.remove_push_subscription(gen_random_uuid())'
+    'select public.remove_push_subscription(gen_random_uuid())',
+    'select public.notification_plan_input()'
   ]
   loop
     v_blocked := false;
@@ -742,7 +752,8 @@ declare
     'choose_penalty', 'acknowledge_penalty', 'redeem_penalty',
     'create_boss', 'update_boss', 'archive_boss', 'merge_exercise',
     'set_rest_timer', 'exercise_summaries',
-    'set_notification_prefs', 'register_push_subscription', 'remove_push_subscription'
+    'set_notification_prefs', 'register_push_subscription', 'remove_push_subscription',
+    'notification_plan_input'
   ];
   -- A trigger function cannot be called directly, whatever its grant says.
   v_trigger_functions text[] := array[

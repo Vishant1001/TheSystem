@@ -6,11 +6,13 @@ import { LevelUpWatcher } from '../features/status/LevelUpModal';
 import { useAuth } from '../features/auth/authContext';
 import { useDayClose } from '../features/report/useDayClose';
 import { NativeRestTimerSync } from '../features/gym/NativeRestTimerSync';
+import { NativeGameNotificationsSync } from '../features/notifications/NativeGameNotificationsSync';
 import { useThisDevice } from '../lib/queries/notifications';
 import { platform } from '../platform';
 import { BottomNav } from './BottomNav';
 import { ErrorBoundary } from './ErrorBoundary';
 import { isGatePath } from './gatePaths';
+import { useTyping } from './useTyping';
 import { SystemLoading } from './SystemStates';
 
 /** Mobile-first centered column with the System header and bottom nav. */
@@ -24,6 +26,8 @@ export function AppShell() {
   const onGate = isGatePath(pathname);
   // Brief 4.6: the rest timer survives navigation, so it lives in the shell.
   const timerShowing = useRestTimer() !== null && !onGate;
+  // The keyboard is up: the fixed bars would cover the form (N7, Android app).
+  const typing = useTyping();
   // N4: keep this browser's push subscription in sync (rotation, leftovers).
   // Does nothing unless notifications are already allowed here.
   useThisDevice(useAuth().session?.user.id ?? null);
@@ -51,8 +55,10 @@ export function AppShell() {
       <LevelUpWatcher />
       {/* N6: the rest timer in the Android notification bar. */}
       {platform.kind === 'native' && <NativeRestTimerSync />}
-      {timerShowing && <RestTimerBar />}
-      {!onGate && <BottomNav />}
+      {/* N7: the game notifications, scheduled on the device. */}
+      {platform.kind === 'native' && <NativeGameNotificationsSync />}
+      {timerShowing && !typing && <RestTimerBar />}
+      {!onGate && !typing && <BottomNav />}
     </div>
   );
 }

@@ -11,6 +11,7 @@ export const platform: Platform = Capacitor.isNativePlatform() ? nativePlatform 
 
 export type {
   BrowserSubscription,
+  GameNotification,
   NativeRestTimerRequest,
   NativeRestTimerState,
   PermissionStatus,

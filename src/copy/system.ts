@@ -269,7 +269,7 @@ export const systemCopy = {
     explainDetailApp:
       'Android will ask for permission next. You can change each type here at any time.',
     /** Android notification channels (Settings → Apps → THE SYSTEM → Notifications). */
-    channels: { restTimer: 'Rest timer', restOver: 'Rest over' },
+    channels: { restTimer: 'Rest timer', restOver: 'Rest over', game: 'Game notifications' },
     explainConfirm: 'Continue',
     explainCancel: 'Not now',
     typesTitle: 'WHAT THE SYSTEM SENDS',

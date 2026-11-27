@@ -22,7 +22,7 @@ expected_tables(name) as (
     ('exercises'), ('personal_records'), ('bosses'),
     ('notification_prefs'), ('push_subscriptions'), ('notification_log')
 ),
--- The client surface: exactly these 29 RPCs. Trigger functions are left out
+-- The client surface: exactly these 30 RPCs. Trigger functions are left out
 -- of the comparison: they can never be called directly.
 expected_client_functions(name) as (
   values
@@ -34,7 +34,8 @@ expected_client_functions(name) as (
     ('choose_penalty'), ('acknowledge_penalty'), ('redeem_penalty'),
     ('create_boss'), ('update_boss'), ('archive_boss'), ('merge_exercise'),
     ('set_rest_timer'), ('exercise_summaries'),
-    ('set_notification_prefs'), ('register_push_subscription'), ('remove_push_subscription')
+    ('set_notification_prefs'), ('register_push_subscription'), ('remove_push_subscription'),
+    ('notification_plan_input')
 ),
 expected_config_keys(key) as (
   values
@@ -46,7 +47,7 @@ expected_config_keys(key) as (
 -- Objects created by the last migration; their presence means every migration
 -- before it ran too.
 latest_migration_functions(name) as (
-  values ('record_push_results')
+  values ('notification_plan_input')
 ),
 
 -- ---------------------------------------------------------------------------
@@ -143,7 +144,7 @@ checks(ord, check_name, passed, detail) as (
 
   -- 5 -----------------------------------------------------------------------
   union all
-  select 5, 'authenticated can EXECUTE exactly the 29 RPCs',
+  select 5, 'authenticated can EXECUTE exactly the 30 RPCs',
     not exists (select name from expected_client_functions
                 except select name from authenticated_can_execute)
     and not exists (select name from authenticated_can_execute
@@ -192,10 +193,11 @@ checks(ord, check_name, passed, detail) as (
 
   -- 9 -----------------------------------------------------------------------
   union all
-  select 9, 'hunter_snapshot / game_today: definer, no user id argument',
-    (select count(*) = 2 from public_functions
-     where name in ('hunter_snapshot', 'game_today') and prosecdef and pronargs = 0),
-    'both SECURITY DEFINER with zero parameters (C1 as amended)'
+  select 9, 'Read RPCs pinned to the caller: definer, no user id argument',
+    (select count(*) = 3 from public_functions
+     where name in ('hunter_snapshot', 'game_today', 'notification_plan_input')
+       and prosecdef and pronargs = 0),
+    'hunter_snapshot, game_today, notification_plan_input: SECURITY DEFINER, zero parameters (C1 as amended)'
 
   -- 10 ----------------------------------------------------------------------
   union all
@@ -216,7 +218,7 @@ checks(ord, check_name, passed, detail) as (
       'missing: ' || (select string_agg(name, ', ') from (
         select name from latest_migration_functions
         except select name from public_functions) l),
-      'send-push support present (migration 20261129000100)')
+      'notification plan input present (migration 20261130000100)')
 
   -- 12 ----------------------------------------------------------------------
   union all

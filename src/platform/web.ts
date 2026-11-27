@@ -57,6 +57,7 @@ export const webPlatform: Platform = {
   kind: 'web',
   notifications: {
     delivery: 'web-push',
+    scheduleGame: () => Promise.resolve(),
     permission: () => Promise.resolve(permission()),
     requestPermission: async () => {
       if (permission() === 'unsupported') return 'unsupported';

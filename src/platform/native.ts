@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type {
+  GameNotification,
   NativeRestTimerRequest,
   NativeRestTimerState,
   PermissionStatus,
@@ -44,6 +45,46 @@ function unlistenLater(handle: Promise<PluginListenerHandle>): () => void {
   };
 }
 
+/** The game notifications' Android channel: alerting, default sound. */
+const GAME_CHANNEL = 'game';
+/** Marks the app's scheduled game notifications among everything pending. */
+const GAME_KIND = 'game';
+/** The status-bar icon shared with the rest timer (res/drawable/ic_stat_system.xml). */
+const SMALL_ICON = 'ic_stat_system';
+
+async function scheduleGame(items: readonly GameNotification[]): Promise<void> {
+  const wanted = new Set(items.map((item) => item.id));
+  const { notifications: pending } = await LocalNotifications.getPending();
+  const stale = pending.filter(
+    (scheduled) =>
+      (scheduled.extra as { kind?: string } | undefined)?.kind === GAME_KIND &&
+      !wanted.has(scheduled.id),
+  );
+  if (stale.length > 0) {
+    await LocalNotifications.cancel({ notifications: stale.map(({ id }) => ({ id })) });
+  }
+  if (items.length === 0) return;
+  await LocalNotifications.createChannel({
+    id: GAME_CHANNEL,
+    name: items[0]?.channelName ?? GAME_CHANNEL,
+    importance: 4,
+    vibration: true,
+  });
+  // Same id = replaced in place, so re-planning never duplicates.
+  await LocalNotifications.schedule({
+    notifications: items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      channelId: GAME_CHANNEL,
+      smallIcon: SMALL_ICON,
+      // Exact (USE_EXACT_ALARM) and allowed in Doze: a warning must be on time.
+      schedule: { at: item.at, allowWhileIdle: true },
+      extra: { kind: GAME_KIND, route: item.route },
+    })),
+  });
+}
+
 export const nativePlatform: Platform = {
   kind: 'native',
   notifications: {
@@ -51,6 +92,7 @@ export const nativePlatform: Platform = {
     permission: async () => toStatus((await LocalNotifications.checkPermissions()).display),
     requestPermission: async () =>
       toStatus((await LocalNotifications.requestPermissions()).display),
+    scheduleGame,
   },
   push: {
     availability: () => 'unsupported',
@@ -81,11 +123,25 @@ export const nativePlatform: Platform = {
     exit: () => {
       void App.exitApp();
     },
-    onRoute: (handler) =>
-      unlistenLater(
+    // Rest notifications (the app's plugin) and game notifications
+    // (local-notifications, which also keeps a tap that launched the app
+    // until a listener registers).
+    onRoute: (handler) => {
+      const rest = unlistenLater(
         RestTimer.addListener('route', (event) => {
           handler(event.route);
         }),
-      ),
+      );
+      const game = unlistenLater(
+        LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+          const route = (action.notification.extra as { route?: unknown } | undefined)?.route;
+          if (typeof route === 'string') handler(route);
+        }),
+      );
+      return () => {
+        rest();
+        game();
+      };
+    },
   },
 };
